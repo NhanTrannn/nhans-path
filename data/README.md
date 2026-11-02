@@ -115,6 +115,18 @@ mean renumbering everything by hand):
 
 - Start each point with the **key term in bold**, then the explanation: `- **Detached thread**: cleans up by itself…`.
 - Tables and code blocks can go anywhere; they are not numbered.
+- Images: put the file in an `images/` folder next to the markdown file and write `![caption](images/name.png)`
+  (png, jpg, gif, webp or svg). The path is relative to the markdown file, so VS Code's preview shows it too.
+  Avoid spaces in file names (or write them as `%20`). `make check` warns when an image file is missing.
+- Step diagrams: a code block named `flow`, one step per line, becomes numbered boxes joined by arrows:
+  ````markdown
+  ```flow
+  Clean, transform and process the data
+  Choose a framework and write the code
+  Evaluate the model and deploy it
+  Monitor and maintain the model
+  ```
+  ````
 - More than about 9 points in one `###` part → split it into `####` sections (`make check` warns).
 - The sidebar of the Theory tab lists each topic's `###` parts (and the theory index shows them under each topic);
   the part being read also shows its `####` sections.

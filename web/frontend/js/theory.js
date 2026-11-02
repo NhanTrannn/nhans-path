@@ -1,5 +1,5 @@
 // Theory: the index (a syllabus of every topic and its sections) and the page of one topic.
-import { $, h, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
+import { $, h, mediaBase, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { md } from "./render.js";
 import { hueStyle, openTopics, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { startQuiz } from "./quiz.js";
@@ -135,7 +135,7 @@ export function showTopic(id, sec) {
   openTopics.add(t.id);
   renderNav();
   const st = qStats(t.questions), idx = TOPICS.indexOf(t), prev = TOPICS[idx - 1], next = TOPICS[idx + 1];
-  const body = h("div", { class: "bd md", html: md(t.theory) });
+  const body = h("div", { class: "bd md", html: md(t.theory, mediaBase(t)) });
   numberOutline(body);
   $("#main").replaceChildren(h("div", { class: "page theory" },
     h("div", { class: "topic-head" },

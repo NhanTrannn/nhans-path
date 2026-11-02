@@ -10,6 +10,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web" / "backend"))
 from config import ROOT  # noqa: E402
@@ -78,6 +79,11 @@ def check():
         text = path.read_text(encoding="utf-8")
         if not re.search(r"^# .+", text, re.M):
             err(rel, "missing the '# Title' line")
+        # ![alt](path): a relative path must point to a file next to the markdown file
+        for m in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)\)", text):
+            src = m.group(1)
+            if not re.match(r"[a-z]+:|/", src, re.I) and not (path.parent / unquote(src)).is_file():
+                warn(f"{rel}:{text.count(chr(10), 0, m.start()) + 1}", f"image not found: {src}")
         for line_no, msg, is_error in outline_problems(text):
             (err if is_error else warn)(f"{rel}:{line_no}", msg)
         if "\n## Quiz" not in text:

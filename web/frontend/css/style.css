@@ -385,3 +385,34 @@ mark { background: color-mix(in srgb, var(--warn) 24%, transparent); color: inhe
   table.data td.acts button + button { margin: .4rem 0 0; }
   table.data .hide-sm { display: none; }
 }
+
+/* ---------- ```flow blocks (render.js flow()): equal boxes on a grid in snake order, arrows drawn in the gaps.
+   Wide box: up to 4 columns (--r/--c, classes a-*); medium: 2 columns (--r2/--c2, classes b-*); narrow: 1 column. */
+.md .flow-wrap { container-type: inline-size; margin: 14px 0 18px; }
+.md .flow { --gap-x: 38px; --gap-y: 34px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap-y) var(--gap-x); }
+.md .flow-step { position: relative; grid-row: var(--r); grid-column: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px;
+  padding: 12px 14px; text-align: center; line-height: 1.4; font-size: 14px; border-radius: 12px;
+  border: 1.5px dashed hsl(var(--h, 245) 60% 62%); background: color-mix(in srgb, hsl(var(--h, 245) 70% 60%) 9%, var(--panel)); }
+.md .flow-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12.5px; font-weight: 700;
+  color: #fff; background: hsl(var(--h, 245) 65% 52%); }
+.md .flow-step::after { position: absolute; font-size: 22px; font-weight: 700; line-height: 1; color: hsl(var(--h, 245) 65% 55%); }
+.md .flow-step.a-right::after { content: "→"; top: 50%; left: 100%; right: auto; width: var(--gap-x); height: auto; transform: translateY(-50%); display: block; text-align: center; }
+.md .flow-step.a-left::after { content: "←"; top: 50%; right: 100%; left: auto; width: var(--gap-x); height: auto; transform: translateY(-50%); display: block; text-align: center; }
+.md .flow-step.a-down::after { content: "↓"; top: 100%; left: 0; right: 0; width: auto; height: var(--gap-y); transform: none; display: grid; place-items: center; }
+@container (max-width: 700px) {
+  .md .flow { grid-template-columns: repeat(var(--cols2), minmax(0, 1fr)); }
+  .md .flow-step { grid-row: var(--r2); grid-column: var(--c2); }
+  .md .flow-step:is(.a-right, .a-left, .a-down)::after { content: none; }
+  .md .flow-step.b-right::after { content: "→"; top: 50%; left: 100%; right: auto; width: var(--gap-x); height: auto; transform: translateY(-50%); display: block; text-align: center; }
+  .md .flow-step.b-left::after { content: "←"; top: 50%; right: 100%; left: auto; width: var(--gap-x); height: auto; transform: translateY(-50%); display: block; text-align: center; }
+  .md .flow-step.b-down::after { content: "↓"; top: 100%; left: 0; right: 0; width: auto; height: var(--gap-y); transform: none; display: grid; place-items: center; }
+}
+@container (max-width: 380px) {
+  .md .flow { grid-template-columns: 1fr; }
+  .md .flow-step { grid-row: auto; grid-column: auto; }
+  .md .flow-step:is(.b-right, .b-left)::after { content: "↓"; top: 100%; left: 0; right: 0; width: auto; height: var(--gap-y); transform: none; display: grid; place-items: center; }
+}
+
+/* ---------- images in markdown: ![alt](images/x.png), path relative to the .md file (served under /media/) */
+.md img { display: block; max-width: 100%; height: auto; margin: 12px auto; border-radius: 10px; border: 1px solid var(--line); }
+.md p img + img { margin-top: 8px; }

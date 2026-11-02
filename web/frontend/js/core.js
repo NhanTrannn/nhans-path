@@ -32,6 +32,8 @@ const SETTERS = {
   currentTopic: v => { currentTopic = v; }, quiz: v => { quiz = v; }, labTopic: v => { labTopic = v; },
 };
 export const set = patch => { for (const [k, v] of Object.entries(patch)) SETTERS[k](v); };
+// Folder of a topic's markdown file inside data/source, for its images: "data/source/theory/aws/01-x.md" -> "theory/aws"
+export const mediaBase = t => t.path.replace(/^data\/source\//, "").replace(/\/[^/]*$/, "");
 export const setHash = hsh => { try { history.replaceState(null, "", "#" + hsh); } catch {} };
 export const DIR_NAMES = { "c": "C", "cpp": "C++", "linux-process": "Process", "linux-signal": "Signal", "linux-thread": "Thread", "linux-ipc": "IPC", "kernel-module": "Kernel module", "shell": "Shell", "alp": "Advanced Linux Programming ch.1–5", "design-patterns": "Design patterns" };
 

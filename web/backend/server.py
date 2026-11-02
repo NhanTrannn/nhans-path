@@ -22,15 +22,18 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from config import BACKEND, FRONTEND, MIGRATIONS_DIR, ROOT
+from config import BACKEND, FRONTEND, MIGRATIONS_DIR, ROOT, SOURCE
 import db
 from labs import find_lab
 from runner import KEYS, RUNS, RUNS_LOCK, SIGNALS, gc_runs, kill_all_runs, start_run
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                 ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
+# Images that theory/quiz markdown links to, served from data/source under /media/
+MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+               ".webp": "image/webp", ".svg": "image/svg+xml"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,6 +65,8 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(url.query)
         if url.path == "/" or url.path.startswith(("/css/", "/js/")):
             return self.static(url.path)
+        if url.path.startswith("/media/"):
+            return self.media(unquote(url.path[len("/media/"):]))
         # Content comes from data/bosch-lab.db, which db.py rebuilds whenever a file in data/source changes
         if url.path == "/api/labs":
             return self.reply({"root": str(ROOT), "labs": db.labs()})
@@ -78,6 +83,17 @@ class Handler(BaseHTTPRequestHandler):
         if m and m.group(1) in RUNS:
             return self.reply(RUNS[m.group(1)].snapshot(int(q.get("from", ["0"])[0])))
         self.reply({"error": "not found"}, 404)
+
+    def media(self, rel):
+        f = (SOURCE / rel).resolve()
+        if SOURCE.resolve() not in f.parents or not f.is_file() or f.suffix.lower() not in MEDIA_TYPES:
+            return self.reply({"error": "not found"}, 404)
+        body = f.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", MEDIA_TYPES[f.suffix.lower()])
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def static(self, path):
         f = (FRONTEND / (path.lstrip("/") or "index.html")).resolve()

@@ -1,5 +1,5 @@
 // Quiz: pick a topic, answer (practice / mock exam), results, keyboard shortcuts.
-import { $, h, mode, quiz, saveStore, set, setHash, store, TOPICS } from "./core.js";
+import { $, h, mediaBase, mode, quiz, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { inline, md } from "./render.js";
 import { hueStyle, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { qStats, qStore } from "./theory.js";
@@ -142,7 +142,7 @@ function questionBlock(it) {
   return [
     h("div", { class: "eyebrow" }, it.q.topic.title),
     h("div", { class: "qtext", html: inline(it.q.text) }),
-    it.q.body ? h("div", { class: "md", html: md(it.q.body) }) : null,
+    it.q.body ? h("div", { class: "md", html: md(it.q.body, mediaBase(it.q.topic)) }) : null,
   ];
 }
 

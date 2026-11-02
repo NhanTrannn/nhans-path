@@ -47,10 +47,38 @@ export function inline(s) {
     if (i % 2) return `<code>${esc(part.slice(1, -1))}</code>`;
     return esc(part)
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/g, "<u>$1</u>")   // <u>underline</u>: the one HTML tag allowed (text is escaped first)
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" title="$1" loading="lazy">')
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   }).join("");
 }
-export function md(src) {
+// ```flow block: one step per line → numbered boxes joined by arrows, laid out in "snake" order so every arrow points
+// at the next step (row 1 goes →, ↓ to row 2, row 2 goes ←…). Two layouts are computed: up to 4 columns for a wide
+// box and 2 columns for a medium one; CSS picks one with a container query (and falls back to a single column).
+// A leading "1." or "-" on a line is ignored, so the block also reads well in VS Code's preview.
+function snake(k, n, cols) {
+  const r = Math.floor(k / cols), c = k % cols;
+  const dir = k === n - 1 ? "end" : (k + 1) % cols === 0 ? "down" : r % 2 ? "left" : "right";
+  return { r: r + 1, c: r % 2 ? cols - c : c + 1, dir };
+}
+function flow(lines) {
+  const steps = lines.map(l => l.trim().replace(/^(\d+[.)]|[-*])\s+/, "")).filter(Boolean);
+  const n = steps.length, wide = Math.min(n, 4), mid = Math.min(n, 2);
+  const boxes = steps.map((t, k) => {
+    const a = snake(k, n, wide), b = snake(k, n, mid);
+    return `<div class="flow-step a-${a.dir} b-${b.dir}" style="--r:${a.r};--c:${a.c};--r2:${b.r};--c2:${b.c}">` +
+      `<span class="flow-n">${k + 1}</span><span>${inline(t)}</span></div>`;
+  });
+  return `<div class="flow-wrap"><div class="flow" style="--cols:${wide};--cols2:${mid}">${boxes.join("")}</div></div>`;
+}
+// base: folder of the markdown file inside data/source (e.g. "theory/aws"), so that ![alt](images/x.png) is found
+// next to the file, as in VS Code's preview; the server serves those files under /media/.
+const mediaUrl = (base, src) => /^([a-z]+:|\/)/i.test(src) ? src : `/media/${encodeURI(base)}/${src}`;
+export function md(src, base) {
+  const html = mdBlocks(src);
+  return base == null ? html : html.replace(/<img src="([^"]+)"/g, (_, s) => `<img src="${mediaUrl(base, s)}"`);
+}
+function mdBlocks(src) {
   const L = src.split("\n");
   let html = "", i = 0;
   const isBlock = l => /^(```|#{1,6} |\s*[-*] |\d+\. |> |\|)/.test(l);
@@ -61,18 +89,28 @@ export function md(src) {
       for (i++; i < L.length && !L[i].startsWith("```"); i++) buf.push(L[i]);
       i++;
       const body = buf.join("\n");
+      if (lang === "flow") { html += flow(buf); continue; }
       html += `<pre><code>${["c", "cpp", "sh", "bash"].includes(lang) ? highlight(body, lang === "bash" ? "sh" : lang) : esc(body)}</code></pre>`;
     } else if (/^#{1,6} /.test(l)) {
       const n = Math.min(l.match(/^#+/)[0].length + 1, 6);
       html += `<h${n}>${inline(l.replace(/^#+ /, ""))}</h${n}>`; i++;
     } else if (ITEM.test(l)) {
       const block = [];
-      while (i < L.length && (ITEM.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && block.length))) block.push(L[i++]);
+      // Blank lines between items keep the list going (a "loose" list), as long as the next line is an item of the
+      // same kind (- or 1.) or an indented continuation; otherwise the blank line ends the list.
+      const ordered = s => /^\s*\d+\. /.test(s);
+      const nextLine = j => { while (j < L.length && !L[j].trim()) j++; return L[j]; };
+      while (i < L.length) {
+        const n = !L[i].trim() && block.length ? nextLine(i) : null;
+        if (ITEM.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && block.length)) block.push(L[i++]);
+        else if (n !== null && n !== undefined && ((ITEM.test(n) && ordered(n) === ordered(block[0])) || /^\s{2,}\S/.test(n))) i++;
+        else break;
+      }
       html += list(block);
     } else if (l.startsWith(">")) {
       const buf = [];
       while (i < L.length && L[i].startsWith(">")) buf.push(L[i++].replace(/^> ?/, ""));
-      html += `<blockquote>${md(buf.join("\n"))}</blockquote>`;
+      html += `<blockquote>${mdBlocks(buf.join("\n"))}</blockquote>`;
     } else if (l.startsWith("|")) {
       const rows = [];
       while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
@@ -84,7 +122,8 @@ export function md(src) {
     } else {
       const buf = [];
       while (i < L.length && L[i].trim() && !isBlock(L[i])) buf.push(L[i++]);
-      html += `<p>${inline(buf.join(" "))}</p>`;
+      // A line break in the file is a line break on the page (like GitHub comments); a blank line starts a new paragraph
+      html += `<p>${buf.map(inline).join("<br>")}</p>`;
     }
   }
   return html;
