@@ -1,7 +1,7 @@
-// Theory page for one topic, with a table of contents.
+// Theory: the index (a syllabus of every topic and its sections) and the page of one topic.
 import { $, h, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { md } from "./render.js";
-import { hueStyle, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
+import { hueStyle, openTopics, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { startQuiz } from "./quiz.js";
 
 // ---------- theory
@@ -14,96 +14,153 @@ export function qStats(qs) {
 
 // Topics opened at least once, so the index can show what is left to read
 const readStore = () => (store.__read ||= {});
+export const isRead = t => !!readStore()[t.id];
+// Where reading stopped, {theory: {id, sec}, lab, kind}, for "Continue" on the Overview page and Resume in the top bar
+const lastStore = () => (store.__last ||= {});
 
-// Theory index: every topic grouped like the quiz page, open any of them in any order
+// "### " sections of a topic with their "#### " parts, code blocks skipped (same split as sections() in web/backend/db.py)
+const plain = s => s.replace(/`([^`]*)`/g, "$1").replace(/\*\*?([^*]+)\*\*?/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+export function outline(t) {
+  if (t._outline) return t._outline;
+  const out = [];
+  let fence = false;
+  for (const line of t.theory.split("\n")) {
+    if (line.startsWith("```")) fence = !fence;
+    else if (fence) continue;
+    else if (line.startsWith("### ")) out.push({ title: plain(line.slice(4)), parts: [] });
+    else if (line.startsWith("#### ") && out.length) out.at(-1).parts.push(plain(line.slice(5)));
+  }
+  return (t._outline = out);
+}
+export const roman = n => ROMAN.reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
+const quizTopic = t => startQuiz({ topics: [t.id], count: "all", filter: "all" });
+
+// Theory index: a syllabus — groups numbered like chapters, each topic with its sections, open any of them in any order
 export function showTheoryIndex() {
   set({ mode: "theory", currentTopic: null });
   setHash("theory");
   renderNav();
   if (!TOPICS.length) { $("#main").replaceChildren(h("div", { class: "narrow" }, theoryBanner())); return; }
-  const nRead = TOPICS.filter(t => readStore()[t.id]).length;
-  const sections = t => (t.theory.match(/^### /gm) || []).length;
-  const card = t => {
-    const st = qStats(t.questions), read = readStore()[t.id];
-    return h("div", { class: "card topic-card", style: hueStyle(topicHue(t)), role: "button", tabindex: "0",
-      onclick: () => showTopic(t.id),
-      onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showTopic(t.id); } } },
-      h("div", { class: "eyebrow" }, `${sections(t)} sections · ${t.questions.length} questions`),
-      h("div", { class: "t" }, t.title),
-      h("div", { class: "bar" }, h("div", { style: `width:${st.total ? 100 * st.done / st.total : 0}%` })),
-      h("div", { class: "foot" },
-        h("span", { class: read ? "read-chip" : "muted" }, read ? "✓ read" : "not read yet"),
-        h("button", { class: "small", style: "margin-left:auto", title: "Quiz this topic",
-          onclick: e => { e.stopPropagation(); startQuiz({ topics: [t.id], count: "all", filter: "all" }); } }, "✍️ Quiz")));
+  const nRead = TOPICS.filter(isRead).length;
+  const topic = (t, no) => {
+    const secs = outline(t), read = isRead(t);
+    return h("li", { class: "syl-topic" },
+      h("div", { class: "syl-row" },
+        h("span", { class: "no" }, no),
+        h("a", { class: "syl-title", href: "#theory/" + t.id, onclick: e => { e.preventDefault(); showTopic(t.id); } }, t.title),
+        h("span", { class: "meta" }, `${secs.length} sections · ${t.questions.length} questions`),
+        h("span", { class: "rd" + (read ? " yes" : "") }, read ? "✓ read" : "not read"),
+        t.questions.length ? h("button", { class: "small", title: "Quiz this topic", onclick: () => quizTopic(t) }, "Quiz") : null),
+      secs.length ? h("div", { class: "syl-secs" }, secs.map((s, i) =>
+        h("a", { href: "#theory/" + t.id, onclick: e => { e.preventDefault(); showTopic(t.id, String(i)); } }, `${roman(i + 1)}. ${s.title}`))) : null);
   };
-  const section = g => {
-    const left = g.topics.find(t => !readStore()[t.id]);
-    return h("section", { class: "quiz-group", style: hueStyle(topicHue(g.topics[0])) },
-      h("div", { class: "group-head" },
-        h("span", { class: "sw" }),
-        h("h3", {}, g.name),
-        h("span", { class: "muted" }, `${g.topics.filter(t => readStore()[t.id]).length}/${g.topics.length} read`),
-        h("span", { class: "sp", style: "flex:1" }),
-        left ? h("button", { class: "small", onclick: () => showTopic(left.id) }, "Next unread →") : null),
-      h("div", { class: "topic-cards" }, g.topics.map(card)));
-  };
-  $("#main").replaceChildren(h("div", { class: "setup" },
+  $("#main").replaceChildren(h("div", { class: "narrow" },
     h("div", { class: "eyebrow" }, `${TOPICS.length} topics · ${nRead} read`),
     h("div", { class: "title-row" }, h("h2", {}, "Theory")),
-    h("p", { class: "muted", style: "margin:4px 0 14px" }, "Pick any topic to read; topics are grouped like the quiz. Each topic page has a table of contents and a quiz button."),
-    topicGroups().map(section)));
+    h("p", { class: "lead" }, "Every topic and its sections, grouped like the quiz. Open any of them in any order; while you read, the sidebar shows the sections of the topic."),
+    topicGroups().map((g, gi) => {
+      const left = g.topics.find(t => !isRead(t));
+      return h("section", { class: "group-sec", style: hueStyle(topicHue(g.topics[0])) },
+        h("div", { class: "group-head" },
+          h("span", { class: "sw" }),
+          h("h3", {}, `${gi + 1}. ${g.name}`),
+          h("span", { class: "muted" }, `${g.topics.filter(isRead).length}/${g.topics.length} read`),
+          h("span", { style: "flex:1" }),
+          left ? h("button", { class: "small", onclick: () => showTopic(left.id) }, "Next unread →") : null),
+        h("ol", { class: "syl-list" }, g.topics.map((t, ti) => topic(t, `${gi + 1}.${ti + 1}`))));
+    })));
   $("#main").scrollTop = 0;
 }
 
 // Outline numbering (rules in data/README.md): "### " → I, II…; "#### " → 1, 2… inside it;
 // a list right under a "### " counts 1, 2…, a list under a "#### " counts a, b… (nested lists go one level deeper, see CSS)
 const ROMAN = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-const roman = n => ROMAN.reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
-// The number goes in a badge; "I. Title" is kept for the table of contents
-const label = (el, num) => { el.dataset.toc = `${num}. ${el.textContent}`; el.prepend(h("span", { class: "num" }, num)); };
+// The number goes in front of the heading; ids "sec-I" / "sec-I-J" are what the sidebar links to
+const label = (el, num, id) => { el.id = id; el.prepend(h("span", { class: "num" }, num)); };
 function numberOutline(body) {
   let part = 0, sec = 0;
   for (const el of body.children) {
-    if (el.tagName === "H4") { part++; sec = 0; label(el, roman(part)); }
-    else if (el.tagName === "H5") { sec++; label(el, String(sec)); }
+    if (el.tagName === "H4") { part++; sec = 0; label(el, roman(part), `sec-${part - 1}`); }
+    else if (el.tagName === "H5") { sec++; label(el, String(sec), part ? `sec-${part - 1}-${sec - 1}` : ""); }
     else if (el.tagName === "UL" || el.tagName === "OL") el.classList.add(sec ? "lv-alpha" : "lv-num");
   }
 }
 
-// sec: index of a "### " section to scroll to (search results link to sections)
+// A section picked in the sidebar (or opened by a link) stays highlighted until the user scrolls by hand:
+// near the end of a topic the page cannot scroll it up to the reading line, so spy() alone would pick a later one
+let pinned = null;
+for (const ev of ["wheel", "touchstart", "mousedown", "keydown"]) addEventListener(ev, () => { pinned = null; }, { passive: true });
+
+// Scroll to a section ("3") or a part ("3-1") of the topic on screen
+export function scrollToSection(key, smooth = true) {
+  const el = document.getElementById(`sec-${key}`);
+  if (!el) return;
+  pinned = key;
+  el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  spy();
+}
+// While scrolling: highlight in the sidebar the section / part being read, and remember it for the Overview page.
+// The reading line sits 90px under the top of the page; during the last screen of scrolling it slides down to the
+// bottom, so the short sections at the end of a topic (whose headings never reach the top) still get their turn.
+function spy() {
+  const main = $("#main"), heads = [...main.querySelectorAll(".theory .bd [id^='sec-']")];
+  if (!heads.length) return;
+  let key = pinned;
+  if (key == null) {
+    const box = main.getBoundingClientRect(), max = main.scrollHeight - main.clientHeight;
+    const stretch = Math.min(max, main.clientHeight);
+    const t = stretch > 0 ? Math.min(1, Math.max(0, 1 - (max - main.scrollTop) / stretch)) : 0;
+    const line = box.top + 90 + t * (box.height - 130);
+    key = "0";
+    for (const el of heads) { if (el.getBoundingClientRect().top <= line) key = el.id.slice(4); else break; }
+  }
+  const sec = key.split("-")[0], nav = $("#nav");
+  for (const el of nav.querySelectorAll(".tnode.here .sec")) el.classList.toggle("cur", el.dataset.k === sec);
+  for (const el of nav.querySelectorAll(".tnode.here .prow")) el.classList.toggle("on", el.dataset.k === key);
+  const last = lastStore().theory;
+  if (last && last.sec !== key) { last.sec = key; saveStore(); }
+}
+
+// sec: "### " section to scroll to — an index (search results) or "I-J" for a "#### " part
 export function showTopic(id, sec) {
   const t = TOPICS.find(x => x.id === id);
   if (!t) return showTheoryIndex();
   set({ mode: "theory", currentTopic: t });
-  if (!readStore()[t.id]) { readStore()[t.id] = true; saveStore(); }
+  pinned = null;
+  readStore()[t.id] = true;
+  lastStore().theory = { id: t.id, sec: sec == null ? null : String(sec) };
+  lastStore().kind = "theory";   // what the Resume button of the top bar goes back to
+  saveStore();
   setHash("theory/" + t.id);
+  openTopics.add(t.id);
   renderNav();
-  const st = qStats(t.questions), idx = TOPICS.indexOf(t);
+  const st = qStats(t.questions), idx = TOPICS.indexOf(t), prev = TOPICS[idx - 1], next = TOPICS[idx + 1];
   const body = h("div", { class: "bd md", html: md(t.theory) });
   numberOutline(body);
-  const heads = [...body.querySelectorAll("h4")];
-  heads.forEach((el, i) => { el.id = `sec-${i}`; });
-  const toc = h("nav", { class: "toc" }, h("b", {}, "On this page"),
-    [...body.querySelectorAll("h4, h5")].map(el => h("a", { href: "#", class: el.tagName === "H5" ? "sub" : null,
-      onclick: e => { e.preventDefault(); el.scrollIntoView({ behavior: "smooth", block: "start" }); } }, el.dataset.toc || el.textContent)));
-  $("#main").replaceChildren(h("div", { class: "page theory", style: hueStyle(topicHue(t)) },
-    h("div", { class: "topic-hero" },
-      h("div", { class: "row", style: "margin-bottom:8px" },
-        h("button", { class: "small", onclick: showTheoryIndex }, "← All topics"),
-        h("span", { class: "eyebrow" }, `Theory · ${t.group} · topic ${idx + 1}/${TOPICS.length}`)),
-      h("h2", {}, t.title),
-      h("div", { class: "row", style: "margin-top:12px" },
-        h("button", { class: "primary", onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "all" }) }, `▶ Take the ${t.questions.length}-question quiz`),
-        st.wrong ? h("button", { onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "wrong" }) }, `Redo ${st.wrong} wrong question(s)`) : null,
-        h("span", { class: "muted" }, `${st.done}/${st.total} questions done · `, h("a", { href: `vscode://file${ROOT}/${t.path}` }, "edit in VS Code ↗")))),
-    h("div", { class: "theory-layout" },
-      h("div", {},
-        h("div", { class: "card" }, body),
-        h("div", { class: "row", style: "margin-top:16px" },
-          h("button", { disabled: idx <= 0, onclick: () => showTopic(TOPICS[idx - 1].id) }, "← Previous topic"),
-          h("button", { disabled: idx >= TOPICS.length - 1, onclick: () => showTopic(TOPICS[idx + 1].id) }, "Next topic →"),
-          h("button", { class: "primary", style: "margin-left:auto", onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "all" }) }, "Quiz this topic"))),
-      toc)));
-  $("#main").scrollTop = 0;
-  if (sec != null) heads[sec]?.scrollIntoView({ block: "start" });
+  $("#main").replaceChildren(h("div", { class: "page theory" },
+    h("div", { class: "topic-head" },
+      h("div", { class: "crumbs" },
+        h("a", { href: "#theory", onclick: e => { e.preventDefault(); showTheoryIndex(); } }, "Theory"), " › ",
+        h("span", {}, t.group), " › ",
+        h("span", { class: "here" }, t.title)),
+      h("div", { class: "title-row" },
+        h("h2", {}, t.title),
+        h("span", { style: "flex:1" }),
+        h("button", { class: "small", disabled: !prev, title: prev && "Previous: " + prev.title, onclick: () => showTopic(prev.id) }, "‹ Prev"),
+        h("button", { class: "small", disabled: !next, title: next && "Next: " + next.title, onclick: () => showTopic(next.id) }, "Next ›")),
+      h("div", { class: "row" },
+        t.questions.length ? h("button", { class: "primary small", onclick: () => quizTopic(t) }, `Quiz · ${t.questions.length} questions`) : null,
+        st.wrong ? h("button", { class: "small", onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "wrong" }) }, `Redo ${st.wrong} wrong`) : null,
+        h("span", { class: "muted" }, `${outline(t).length} sections · ${st.done}/${st.total} questions done · `,
+          h("a", { href: `vscode://file${ROOT}/${t.path}` }, "edit in VS Code ↗")))),
+    h("div", { class: "card" }, body),
+    h("div", { class: "row", style: "margin-top:16px" },
+      h("button", { disabled: !prev, onclick: () => showTopic(prev.id) }, "← " + (prev?.title ?? "Previous topic")),
+      h("button", { disabled: !next, onclick: () => showTopic(next.id) }, (next?.title ?? "Next topic") + " →"),
+      t.questions.length ? h("button", { class: "primary", style: "margin-left:auto", onclick: () => quizTopic(t) }, "Quiz this topic") : null)));
+  const main = $("#main");
+  main.scrollTop = 0;
+  main.onscroll = spy;
+  if (sec != null) scrollToSection(String(sec), false);
+  spy();
 }

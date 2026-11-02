@@ -1,87 +1,114 @@
-// Overview page: countdown, study plan, progress, shortcuts.
-import { $, DIR_NAMES, h, LABS, set, setHash, store, TOPICS } from "./core.js";
-import { counts, HUE, hueStyle, renderNav, ring, theoryBanner, topicHue } from "./nav.js";
+// Overview page: where to continue, topics that need review, progress by group, exam date.
+import { $, h, LABS, saveStore, set, setHash, store, TOPICS } from "./core.js";
+import { counts, renderNav, theoryBanner, topicGroups } from "./nav.js";
 import { go } from "./lab.js";
-import { labTopics, showLabTopic } from "./labindex.js";
-import { qStats, showTopic } from "./theory.js";
+import { labGroups, labStats, showLabIndex } from "./labindex.js";
+import { isRead, outline, qStats, roman, showTheoryIndex, showTopic } from "./theory.js";
 import { startQuiz } from "./quiz.js";
 
 // ---------- overview
-const EXAM = new Date(2026, 9, 29); // Thursday 29 Oct 2026
-const PLAN = [
-  [new Date(2026, 9, 26), "Monday", ["c", "cpp"], ["c/c-language", "cpp/oop", "cpp/stl-modern"]],
-  [new Date(2026, 9, 27), "Tuesday", ["linux-process", "linux-signal", "shell"], ["linux/process-memory", "linux/signal-ipc", "linux/shell-fs"]],
-  [new Date(2026, 9, 28), "Wednesday", ["linux-thread", "linux-ipc", "kernel-module"], ["linux/thread-sync", "build-kernel/build-debug", "build-kernel/kernel-embedded"]],
-];
-export function daysLeft() { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((EXAM - t) / 864e5); }
+// Exam date picked on this page (store.__exam = "YYYY-MM-DD"): days left, or null when none is set
+export function daysLeft() {
+  if (!store.__exam) return null;
+  const [y, m, d] = store.__exam.split("-").map(Number), today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(y, m - 1, d) - today) / 864e5);
+}
+
+const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "—";
+// "II. Pointers › Basics" for the section key "1" or "1-0" of a topic
+function sectionName(t, key) {
+  if (key == null) return "";
+  const [i, j] = key.split("-").map(Number), s = outline(t)[i];
+  return s ? `${roman(i + 1)}. ${s.title}` + (s.parts[j] ? ` › ${s.parts[j]}` : "") : "";
+}
+// head: [[label, class]…] or null; rows: <tr> elements
+const table = (head, rows) => h("div", { class: "tbl-wrap" }, h("table", { class: "data" },
+  head ? h("thead", {}, h("tr", {}, head.map(([label, cls]) => h("th", { class: cls }, label)))) : null,
+  h("tbody", {}, rows)));
+const what = (title, sub) => h("td", {}, title, sub ? h("span", { class: "sub" }, sub) : null);
+const act = (label, fn, primary) => h("td", { class: "acts" }, fn ? h("button", { class: "small" + (primary ? " primary" : ""), onclick: fn }, label) : null);
+const groupHead = (title, note, button) => h("div", { class: "group-head" }, h("h3", {}, title),
+  note ? h("span", { class: "muted" }, note) : null, h("span", { style: "flex:1" }), button);
 
 export function showHome() {
   set({ mode: "home" });
   setHash("home");
   renderNav();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const d = daysLeft();
-  const plan = PLAN.find(p => p[0].getTime() === today.getTime()) || (today < PLAN[0][0] ? PLAN[0] : null);
-  const allQ = TOPICS.flatMap(t => t.questions), qs = qStats(allQ);
-  const acc = qs.done ? Math.round(100 * (qs.done - qs.wrong) / qs.done) : 0;
-  const c = counts();
+  const allQ = TOPICS.flatMap(t => t.questions), qs = qStats(allQ), c = counts();
+  const allIds = TOPICS.map(t => t.id), nRead = TOPICS.filter(isRead).length, d = daysLeft();
+
+  // Continue: the last topic/section read and lab opened (or the first ones not done yet), the quiz questions now wrong
+  const last = store.__last || {};
+  const lt = TOPICS.find(t => t.id === last.theory?.id), ll = LABS.find(l => l.id === last.lab);
+  const nextTopic = TOPICS.find(t => !isRead(t));
   const nextLab = LABS.find(l => l.kind === "program" && !(store[l.id] || {}).mark);
-  const firstOf = dir => LABS.find(l => l.dir === dir);
+  const lbl = s => h("td", { class: "lbl" }, s);
+  const cont = table(null, [
+    h("tr", {}, lbl("Theory"),
+      lt ? what(lt.title, sectionName(lt, last.theory.sec) || lt.group) : nextTopic ? what(nextTopic.title, "not read yet") : what("Every topic has been read"),
+      lt ? act("Resume", () => showTopic(lt.id, last.theory.sec), true) : nextTopic ? act("Start", () => showTopic(nextTopic.id), true) : act()),
+    h("tr", {}, lbl("Lab"),
+      ll ? what(ll.title, ll.id) : nextLab ? what(nextLab.title, `${nextLab.id} · not graded yet`) : what("Every lab is graded"),
+      ll ? act("Resume", () => go(ll.id)) : nextLab ? act("Start", () => go(nextLab.id)) : act()),
+    h("tr", {}, lbl("Quiz"),
+      what(qs.wrong ? `${qs.wrong} question${qs.wrong > 1 ? "s" : ""} currently wrong` : "No wrong answers to review", `${qs.done}/${allQ.length} answered`),
+      h("td", { class: "acts" },
+        qs.wrong ? h("button", { class: "small", onclick: () => startQuiz({ topics: allIds, count: "all", filter: "wrong", exam: false }) }, "Review wrong") : null,
+        h("button", { class: "small", disabled: !TOPICS.length, onclick: () => startQuiz({ topics: allIds, count: "20", filter: "all", exam: true }) }, "20-question mock exam"))),
+  ]);
 
-  const todayRow = h("div", { class: "today" });
-  if (plan) {
-    todayRow.append(h("b", {}, `${plan[1]} plan:`),
-      ...plan[2].filter(firstOf).map(dir => h("span", { class: "pill", onclick: () => go(firstOf(dir).id) }, `🧪 ${dir}`)),
-      ...plan[3].map(id => TOPICS.find(t => t.id === id)).filter(Boolean).map(t => h("span", { class: "pill", onclick: () => showTopic(t.id) }, `📘 ${t.title}`)));
-  } else if (d === 0) {
-    todayRow.append(h("b", {}, "This morning:"), h("span", {}, " reread the answers and redo the questions you got wrong."),
-      h("span", { class: "pill", onclick: () => startQuiz({ topics: TOPICS.map(t => t.id), count: "all", filter: "wrong", exam: false }) }, "🔁 Review wrong answers"));
-  }
+  // Needs review: topics with questions currently wrong, the highest share of wrong answers first
+  const weak = TOPICS.map(t => ({ t, st: qStats(t.questions) })).filter(x => x.st.wrong)
+    .sort((a, b) => b.st.wrong / b.st.done - a.st.wrong / a.st.done || b.st.wrong - a.st.wrong).slice(0, 6);
+  const review = weak.length
+    ? table([["Topic"], ["Wrong", "num"], ["Correct", "num"], [""]], weak.map(({ t, st }) => h("tr", {},
+        what(h("a", { href: "#theory/" + t.id, onclick: e => { e.preventDefault(); showTopic(t.id); } }, t.title), t.group),
+        h("td", { class: "num bad" }, String(st.wrong)),
+        h("td", { class: "num" }, pct(st.done - st.wrong, st.done)),
+        act("Redo wrong", () => startQuiz({ topics: [t.id], count: "all", filter: "wrong", exam: false })))))
+    : h("p", { class: "muted" }, "Nothing to review yet. Topics with questions you got wrong show up here, worst first.");
 
-  const kpi = (ringEl, val, lbl, btn) => h("div", { class: "card kpi" }, ringEl, h("div", {}, h("div", { class: "val" }, val), h("div", { class: "lbl" }, lbl), btn));
-  const pctLab = c.total ? Math.round(100 * c.done / c.total) : 0, pctQ = allQ.length ? Math.round(100 * qs.done / allQ.length) : 0;
+  const theoryRows = topicGroups().map(g => {
+    const st = qStats(g.topics.flatMap(t => t.questions));
+    return h("tr", {}, h("td", {}, g.name),
+      h("td", { class: "num" }, `${g.topics.filter(isRead).length}/${g.topics.length}`),
+      h("td", { class: "num" }, `${st.done}/${st.total}`),
+      h("td", { class: "num" }, pct(st.done - st.wrong, st.done)));
+  });
+  const labRows = labGroups().map(g => {
+    const st = labStats(g.topics.flatMap(t => t.labs));
+    return h("tr", {}, h("td", {}, g.name),
+      h("td", { class: "num" }, String(st.total)),
+      h("td", { class: "num" }, st.prog ? `${st.done}/${st.prog}` : "—"),
+      h("td", { class: "num" }, pct(st.right, st.done)));
+  });
 
-  const topicTile = t => {
-    const st = qStats(t.questions), pct = st.total ? 100 * st.done / st.total : 0;
-    return h("div", { class: "card tile", style: hueStyle(topicHue(t)) },
-      h("div", { class: "eyebrow" }, t.group),
-      h("div", { class: "t" }, t.title),
-      h("div", { class: "bar" }, h("div", { style: `width:${pct}%` })),
-      h("div", { class: "muted" }, `${st.done}/${st.total} questions` + (st.wrong ? ` · ${st.wrong} wrong` : st.done === st.total && st.total ? " · done ✓" : "")),
-      h("div", { class: "acts" },
-        h("button", { class: "small", onclick: () => showTopic(t.id) }, "📘 Theory"),
-        h("button", { class: "small", onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "all" }) }, "✍️ Quiz")));
-  };
-  const dirTile = dir => {
-    const labs = LABS.filter(l => l.dir === dir), prog = labs.filter(l => l.kind === "program");
-    const done = prog.filter(l => (store[l.id] || {}).mark).length, wrongN = prog.filter(l => (store[l.id] || {}).mark === "wrong").length;
-    return h("div", { class: "card tile", style: hueStyle(HUE[dir] ?? 245) },
-      h("div", { class: "eyebrow" }, dir),
-      h("div", { class: "t", style: "cursor:pointer", title: "All labs of this topic", onclick: () => showLabTopic(labTopics().find(t => t.dir === dir)?.id || dir) }, DIR_NAMES[dir] || dir),
-      prog.length ? h("div", { class: "bar" }, h("div", { style: `width:${100 * done / prog.length}%` })) : null,
-      h("div", { class: "muted" }, prog.length ? `${done}/${prog.length} labs graded` + (wrongN ? ` · ${wrongN} guessed wrong` : "") : "reading / command practice"),
-      h("div", { class: "acts" }, h("button", { class: "small", onclick: () => go((prog.find(l => !(store[l.id] || {}).mark) || labs[0]).id) }, prog.length ? "Continue" : "Open")));
-  };
+  const stat = (value, label) => h("div", {}, h("b", {}, value), h("span", {}, label));
+  const exam = h("label", { class: "exam" }, "Exam date",
+    h("input", { type: "date", value: store.__exam || "", onchange: e => {
+      if (e.target.value) store.__exam = e.target.value; else delete store.__exam;
+      saveStore(); showHome();
+    } }),
+    d == null ? null : h("span", {}, d > 0 ? `${d} day${d > 1 ? "s" : ""} left` : d === 0 ? "today" : "passed"));
 
   $("#main").replaceChildren(h("div", { class: "page" },
     theoryBanner(),
-    h("div", { class: "hero" },
-      h("div", { class: "top" },
-        h("div", {}, h("div", { style: "opacity:.85;font-weight:600;letter-spacing:.06em;font-size:12px;text-transform:uppercase" }, "Assessment C++ & Linux System"),
-          h("h2", {}, d > 0 ? "Predict first, run second, understand why." : d === 0 ? "Exam day. Stay calm and read each question carefully!" : "Congratulations on finishing the exam!"),
-          h("p", {}, "Thursday 29 Oct 2026 · " + `${LABS.length} labs · ${allQ.length} quiz questions · ${TOPICS.length} theory topics`)),
-        d >= 0 ? h("div", { class: "count" }, h("b", {}, String(d)), h("span", {}, d ? (d > 1 ? "days left" : "day left") : "today")) : null),
-      todayRow),
-    h("div", { class: "kpis" },
-      kpi(ring(pctLab, "#22c55e", `${pctLab}%`), `${c.done}/${c.total}`, "labs self-graded",
-        nextLab ? h("button", { class: "small", onclick: () => go(nextLab.id) }, "Next lab →") : null),
-      kpi(ring(pctQ, "var(--accent)", `${pctQ}%`), `${qs.done}/${allQ.length}`, qs.done ? `questions done · ${acc}% correct` : "quiz questions done",
-        h("button", { class: "small primary", disabled: !TOPICS.length, onclick: () => startQuiz({ topics: TOPICS.map(t => t.id), count: "20", filter: "all", exam: true }) }, "20-question mock exam")),
-      kpi(ring(qs.done ? 100 * qs.wrong / qs.done : 0, "var(--bad)", String(qs.wrong)), `${qs.wrong} question${qs.wrong === 1 ? "" : "s"}`, "currently wrong — review before the exam",
-        h("button", { class: "small", disabled: !qs.wrong, onclick: () => startQuiz({ topics: TOPICS.map(t => t.id), count: "all", filter: "wrong", exam: false }) }, "Review wrong answers"))),
-    TOPICS.length ? [h("div", { class: "section-title" }, h("h3", {}, "Theory & quizzes"), h("span", { class: "muted" }, "read the summary, then answer the topic's questions")),
-      h("div", { class: "tiles" }, TOPICS.map(topicTile))] : null,
-    h("div", { class: "section-title" }, h("h3", {}, "Labs"), h("span", { class: "muted" }, "predict the output → run → compare → self-grade")),
-    h("div", { class: "tiles" }, [...new Set(LABS.map(l => l.dir))].map(dirTile))));
+    h("div", { class: "eyebrow" }, "Overview"),
+    h("div", { class: "title-row" }, h("h2", {}, "Study overview"), h("span", { style: "flex:1" }), exam),
+    h("p", { class: "lead" }, `${LABS.length} labs · ${allQ.length} quiz questions · ${TOPICS.length} theory topics. Predict first, run second, understand why.`),
+    h("div", { class: "stat-strip" },
+      stat(`${nRead}/${TOPICS.length}`, "theory topics read"),
+      stat(`${qs.done}/${allQ.length}`, "quiz questions answered"),
+      stat(pct(qs.done - qs.wrong, qs.done), "correct on the latest attempt"),
+      stat(`${c.done}/${c.total}`, "labs self-graded")),
+    h("div", { class: "cols" },
+      h("section", {}, groupHead("Continue"), cont),
+      h("section", {}, groupHead("Needs review", "topics with wrong answers"), review)),
+    h("div", { class: "cols" },
+      h("section", {}, groupHead("Theory & quiz by group", null, h("button", { class: "small", onclick: showTheoryIndex }, "All topics →")),
+        table([["Group"], ["Read", "num"], ["Answered", "num"], ["Correct", "num"]], theoryRows)),
+      h("section", {}, groupHead("Labs by group", null, h("button", { class: "small", onclick: showLabIndex }, "All labs →")),
+        table([["Group"], ["Labs", "num"], ["Graded", "num"], ["Right", "num"]], labRows)))));
   $("#main").scrollTop = 0;
 }

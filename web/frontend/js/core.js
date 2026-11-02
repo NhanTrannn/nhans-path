@@ -1,4 +1,4 @@
-// Shared helpers (h, esc, api), progress stored in localStorage, global state.
+// Shared helpers (h, esc, api), progress stored in localStorage, global state, theme and text size.
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const h = (tag, attrs = {}, ...kids) => {
@@ -61,4 +61,26 @@ function applyTheme(t) {
   const cur = () => document.documentElement.dataset.theme || "auto";
   if (btn) btn.onclick = () => applyTheme({ auto: "light", light: "dark", dark: "auto" }[cur()]);
   applyTheme(cur());
+})();
+
+// ---------- text size: A− / A+ in the top bar step html[data-size] (scales defined in style.css), saved in localStorage
+const SIZES = { "-2": 90, "-1": 95, "0": 100, "1": 105, "2": 110, "3": 120, "4": 130 };
+(() => {
+  const root = document.documentElement, steps = Object.keys(SIZES).sort((a, b) => a - b);
+  const down = document.getElementById("sizeDown"), up = document.getElementById("sizeUp");
+  const show = i => {
+    if (down) { down.disabled = i === 0; down.title = `Smaller text (now ${SIZES[steps[i]]}%)`; }
+    if (up) { up.disabled = i === steps.length - 1; up.title = `Larger text (now ${SIZES[steps[i]]}%)`; }
+  };
+  let i = steps.indexOf(root.dataset.size || "0");
+  if (i < 0) i = steps.indexOf("0");
+  const step = d => {
+    i = Math.min(steps.length - 1, Math.max(0, i + d));
+    if (steps[i] === "0") delete root.dataset.size; else root.dataset.size = steps[i];
+    try { steps[i] === "0" ? localStorage.removeItem("bosch-lab:size") : localStorage.setItem("bosch-lab:size", steps[i]); } catch {}
+    show(i);
+  };
+  if (down) down.onclick = () => step(-1);
+  if (up) up.onclick = () => step(1);
+  show(i);
 })();

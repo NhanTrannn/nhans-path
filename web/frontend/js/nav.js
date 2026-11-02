@@ -1,10 +1,10 @@
-// Sidebar: mode tabs, lab / topic lists; topic colors, icons, progress rings.
-import { $, current, currentTopic, esc, filter, h, LABS, labTopic, mode, set, store, TOPICS } from "./core.js";
+// Top bar (mode tabs, resume, exam chip) and the sidebar: lab / theory / quiz topic lists, hide / resize; group swatches, icons.
+import { $, current, currentTopic, filter, h, LABS, labTopic, mode, set, store, TOPICS } from "./core.js";
 import { RUNS } from "./terminal.js";
 import { daysLeft, showHome } from "./home.js";
 import { go } from "./lab.js";
 import { labGroups, labStats, labTopicById, showLabIndex, showLabTopic } from "./labindex.js";
-import { qStats, showTheoryIndex, showTopic } from "./theory.js";
+import { isRead, outline, qStats, roman, scrollToSection, showTheoryIndex, showTopic } from "./theory.js";
 import { showQuiz, startQuiz } from "./quiz.js";
 
 // ---------- sidebar
@@ -13,6 +13,7 @@ export function counts() {
   const st = id => store[id] || {};
   return { total: ids.length, done: ids.filter(id => st(id).mark).length, right: ids.filter(id => st(id).mark === "right").length, wrong: ids.filter(id => st(id).mark === "wrong").length };
 }
+// Hue of the small swatch next to a group name (desaturated in style.css: .sw)
 export const HUE = { "c": 215, "cpp": 265, "linux-process": 170, "linux-signal": 35, "linux-thread": 345, "linux-ipc": 195, "kernel-module": 20, "shell": 140, "alp": 95, "design-patterns": 300 };
 // Topics come from the server already sorted by group (see THEORY_GROUPS in web/backend/config.py)
 const GROUP_HUES = { "C": 215, "C++": 265, "Linux": 170, "Advanced Linux (ALP)": 95, "Build, debug & kernel": 20 };
@@ -34,25 +35,20 @@ function svgIcon(k) {
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   return t.content.firstChild;
 }
-export function ring(pct, color, label) {
-  const r = 42, c = 2 * Math.PI * r;
-  return h("div", { class: "ring", html: `<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/>` +
-    `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * Math.min(pct, 100) / 100} ${c}" transform="rotate(-90 50 50)"/>` +
-    `<text x="50" y="51" text-anchor="middle" dominant-baseline="middle" font-size="${label.length > 4 ? 18 : 22}" font-weight="700" fill="currentColor">${esc(label)}</text></svg>` });
-}
 export function theoryBanner() {
   return TOPICS.length ? null : h("div", { class: "banner", html:
     "<b>Could not load theory/quizzes from the server.</b><br>The running server is an old version: stop it (Ctrl+C in the terminal running <code>make web</code>), run <code>make web</code> again and reload the page." });
 }
 
 export function renderNav() {
+  $("#app").dataset.mode = mode;   // the Overview page has no sidebar (.app[data-mode="home"] in style.css)
+  $("#sideToggle").disabled = mode === "home";
   const wrong = qStats(TOPICS.flatMap(t => t.questions)).wrong;
   const M = [["home", "Overview"], ["lab", "Labs"], ["theory", "Theory"], ["quiz", "Quiz"]];
   $("#modes").replaceChildren(...M.map(([k, v]) =>
     h("button", { class: mode === k ? "on" : "", onclick: () => switchMode(k) }, svgIcon(k), v,
       k === "quiz" && wrong ? h("span", { class: "badge", title: "questions currently wrong" }, String(wrong)) : null)));
-  const d = daysLeft();
-  $("#brandSub").textContent = d > 0 ? `${d} day${d > 1 ? "s" : ""} until the assessment` : d === 0 ? "Exam day — good luck!" : "C++ & Linux System prep";
+  renderTopBar();
   if (mode === "lab") renderLabNav(); else renderTopicNav();
 }
 function switchMode(k) {
@@ -61,23 +57,115 @@ function switchMode(k) {
   else if (k === "theory") showTheoryIndex();
   else showQuiz();
 }
+
+// ---------- top bar
+// The exam chip counts the days to the date set on the Overview page. Resume goes back to the last topic section or
+// lab opened (store.__last, written by theory.js / lab.js); it is hidden while that page is on screen.
+function renderTopBar() {
+  const d = daysLeft(), chip = $("#examChip");
+  chip.hidden = d == null || d < 0;
+  chip.textContent = d > 1 ? `Exam in ${d} days` : d === 1 ? "Exam tomorrow" : "Exam today";
+  chip.onclick = showHome;
+  const last = store.__last || {}, btn = $("#resume");
+  let label = "", title = "", open = null;
+  if (last.kind === "lab") {
+    const lab = LABS.find(l => l.id === last.lab);
+    if (lab && !(mode === "lab" && current?.id === lab.id && location.hash.startsWith("#lab/")))
+      [label, title, open] = [lab.name, `${lab.id}: ${lab.title}`, () => go(lab.id)];
+  } else if (last.theory) {
+    const t = TOPICS.find(x => x.id === last.theory.id), key = last.theory.sec;
+    const i = key == null ? -1 : +key.split("-")[0], s = t && outline(t)[i];
+    if (t && !(mode === "theory" && currentTopic?.id === t.id))
+      [label, title, open] = [t.title + (s ? ` › ${roman(i + 1)}` : ""), t.title + (s ? ` › ${roman(i + 1)}. ${s.title}` : ""), () => showTopic(t.id, key)];
+  }
+  btn.hidden = !open;
+  btn.replaceChildren(h("span", { class: "k" }, "Resume"), h("span", { class: "v" }, label));
+  btn.title = open ? "Back to " + title : "";
+  btn.onclick = open;
+}
+
+// The top-bar button hides / shows the sidebar (html[data-side="off"]); dragging its right edge resizes it.
+// Both are kept in localStorage and applied before the first paint by index.html; the width is in rem so it follows the text size.
+export function initSidebar() {
+  const root = document.documentElement, grip = $("#sideGrip");
+  const save = (k, v) => { try { v ? localStorage.setItem("bosch-lab:" + k, v) : localStorage.removeItem("bosch-lab:" + k); } catch {} };
+  $("#sideToggle").onclick = () => {
+    if (root.dataset.side === "off") delete root.dataset.side; else root.dataset.side = "off";
+    save("side", root.dataset.side);
+  };
+  grip.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const rem = parseFloat(getComputedStyle(root).fontSize), left = $("#app").getBoundingClientRect().left;
+    const move = ev => root.style.setProperty("--side-w", Math.min(48, Math.max(22, (ev.clientX - left) / rem)).toFixed(1) + "rem");
+    const up = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      delete root.dataset.drag;
+      save("side-w", root.style.getPropertyValue("--side-w"));
+    };
+    root.dataset.drag = "1";
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  });
+  grip.addEventListener("dblclick", () => { root.style.removeProperty("--side-w"); save("side-w", null); });
+}
+
+// Theory sidebar, like a tutorial site: group → topic (▾ opens its "### " sections) → "#### " parts of the section being read
+export const openTopics = new Set();
+function renderTheoryNav() {
+  const nRead = TOPICS.filter(isRead).length;
+  $("#bar").style.width = (TOPICS.length ? 100 * nRead / TOPICS.length : 0) + "%";
+  $("#stats").textContent = TOPICS.length ? `${nRead}/${TOPICS.length} topics read` : "Theory not loaded";
+  const all = (open) => { for (const t of TOPICS) open ? openTopics.add(t.id) : openTopics.delete(t.id); renderNav(); };
+  $("#filters").replaceChildren(
+    h("button", { class: "small", onclick: () => all(true) }, "Expand all"),
+    h("button", { class: "small", onclick: () => all(false) }, "Collapse all"));
+  const nav = $("#nav");
+  nav.replaceChildren(...topicGroups().map(g => h("div", { class: "group tree", style: hueStyle(topicHue(g.topics[0])) },
+    h("h2", {}, h("span", { class: "sw" }), g.name),
+    g.topics.map(t => {
+      const secs = outline(t), here = mode === "theory" && currentTopic?.id === t.id;
+      // Sections of another topic open it first; on the topic on screen they only scroll
+      const goTo = key => here ? scrollToSection(key) : showTopic(t.id, key);
+      const node = h("div", { class: "tnode" + (openTopics.has(t.id) ? " open" : "") + (here ? " here" : "") });
+      const toggle = e => { e.stopPropagation(); node.classList.toggle("open") ? openTopics.add(t.id) : openTopics.delete(t.id); };
+      node.append(
+        h("div", { class: "item" + (here ? " active" : ""), title: t.title, onclick: () => here ? scrollToSection("0") : showTopic(t.id) },
+          h("span", { class: "nm" }, t.title),
+          isRead(t) ? h("span", { class: "read", title: "read" }, "✓") : null,
+          secs.length ? h("button", { class: "caret", title: `${secs.length} sections`, "aria-label": "Show sections", onclick: toggle }, "▾") : null),
+        secs.length ? h("div", { class: "secs" }, secs.map((s, i) => h("div", { class: "sec", "data-k": String(i) },
+          h("a", { class: "srow", href: "#", onclick: e => { e.preventDefault(); goTo(String(i)); } }, h("span", { class: "n" }, roman(i + 1)), s.title),
+          s.parts.length ? h("div", { class: "parts" }, s.parts.map((p, j) =>
+            h("a", { class: "prow", href: "#", "data-k": `${i}-${j}`, onclick: e => { e.preventDefault(); goTo(`${i}-${j}`); } }, p))) : null))) : null);
+      return node;
+    }))));
+  nav.querySelector(".tnode.here")?.scrollIntoView({ block: "nearest" });
+}
+
+// Quiz (and search) sidebar: topics with their progress; the filter keeps topics with unanswered or wrong questions
+let quizFilter = "all";
 function renderTopicNav() {
+  if (mode === "theory") return renderTheoryNav();
   const all = TOPICS.flatMap(t => t.questions), stats = qStats(all);
   $("#bar").style.width = (all.length ? 100 * stats.done / all.length : 0) + "%";
   $("#stats").textContent = TOPICS.length ? `${stats.done}/${all.length} questions done · ${stats.wrong} wrong` : "Quizzes not loaded";
-  $("#filters").replaceChildren();
-  $("#nav").replaceChildren(...topicGroups().map(g => h("div", { class: "group", style: hueStyle(topicHue(g.topics[0])) },
+  const F = { all: "All", todo: "Unfinished", wrong: "Has wrong" };
+  $("#filters").replaceChildren(...Object.entries(F).map(([k, v]) =>
+    h("button", { class: "small" + (quizFilter === k ? " on" : ""), onclick: () => { quizFilter = k; renderNav(); } }, v)));
+  const keep = t => { const st = qStats(t.questions); return quizFilter === "all" || (quizFilter === "todo" ? st.done < st.total : st.wrong > 0); };
+  const groups = topicGroups().map(g => ({ ...g, shown: g.topics.filter(keep) })).filter(g => g.shown.length);
+  $("#nav").replaceChildren(...groups.map(g => h("div", { class: "group", style: hueStyle(topicHue(g.topics[0])) },
     h("h2", {}, h("span", { class: "sw" }), `${g.name} · ${g.topics.reduce((n, t) => n + t.questions.length, 0)} questions`),
-    g.topics.map(t => {
+    g.shown.map(t => {
       const st = qStats(t.questions);
       const dot = !st.done ? "" : st.wrong ? "wrong" : st.done === st.total ? "right" : "pred";
-      const active = mode === "theory" && currentTopic?.id === t.id;
-      return h("div", { class: "item" + (active ? " active" : ""), style: hueStyle(topicHue(t)),
-        onclick: () => mode === "quiz" ? startQuiz({ topics: [t.id], count: "all", filter: "all" }) : showTopic(t.id) },
+      return h("div", { class: "item", onclick: () => mode === "quiz" ? startQuiz({ topics: [t.id], count: "all", filter: "all" }) : showTopic(t.id) },
         h("span", { class: "dot " + dot }),
         h("span", { class: "nm" }, t.title, h("small", {}, `${st.done}/${st.total} questions` + (st.wrong ? ` · ${st.wrong} wrong` : "")),
           h("div", { class: "minibar" }, h("div", { style: `width:${st.total ? 100 * st.done / st.total : 0}%` }))));
     }))));
+  if (!groups.length) $("#nav").append(h("div", { class: "empty" }, quizFilter === "wrong" ? "No wrong answers." : "Every topic is finished."));
 }
 function renderLabNav() {
   const c = counts();
@@ -100,7 +188,7 @@ function renderLabNav() {
         g.topics.map(t => {
           const st = labStats(t.labs), shown = t.labs.filter(keep);
           if (!shown.length) return null;
-          return h("div", { class: "item", style: hueStyle(HUE[t.dir] ?? 245), onclick: () => showLabTopic(t.id) },
+          return h("div", { class: "item", onclick: () => showLabTopic(t.id) },
             h("span", { class: "dot " + (st.wrong ? "wrong" : st.prog && st.done === st.prog ? "right" : st.done ? "pred" : "") }),
             h("span", { class: "nm" }, t.title, h("small", {}, filter === "all" ? `${t.labs.length} labs · ${st.done}/${st.prog} graded` : `${shown.length} ${filter === "todo" ? "to do" : "wrong"}`),
               h("div", { class: "minibar" }, h("div", { style: `width:${st.prog ? 100 * st.done / st.prog : 0}%` }))));

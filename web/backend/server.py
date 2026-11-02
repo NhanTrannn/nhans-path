@@ -9,10 +9,10 @@ Serves the frontend (web/frontend) and a JSON API:
   GET  /api/search?q=…           full-text search (&kind=lab|theory|quiz, &tag=…)
   GET  /api/tags                 tags with their counts
   GET  /api/migrations           old id -> new id maps, applied once to the progress saved in the browser
-  POST /api/runs                 build & run a lab ({id}) or open bash ({terminal: true})
+  POST /api/runs                 build & run a lab ({id}; the shell lab opens bash)
   GET  /api/runs/<id>?from=N     output starting at chunk N
   POST /api/runs/<id>/<action>   input | key | job | signal | ps | stop
-Listens on 127.0.0.1 only and checks Host/Origin, because one endpoint opens bash.
+Listens on 127.0.0.1 only and checks Host/Origin, because running the shell lab opens bash.
 """
 import argparse
 import json
@@ -24,10 +24,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from config import BACKEND, FRONTEND, MIGRATIONS_DIR, ROOT, SHELL_ARGV, SHELL_LIMIT
+from config import BACKEND, FRONTEND, MIGRATIONS_DIR, ROOT
 import db
 from labs import find_lab
-from runner import KEYS, RUNS, RUNS_LOCK, SIGNALS, Run, gc_runs, kill_all_runs, start_run
+from runner import KEYS, RUNS, RUNS_LOCK, SIGNALS, gc_runs, kill_all_runs, start_run
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                 ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
@@ -102,16 +102,12 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/runs":
             gc_runs()
-            if body.get("terminal"):
-                run = Run(SHELL_ARGV, ROOT, SHELL_LIMIT, "terminal")
-                log = ""
-            else:
-                lab = find_lab(body.get("id", ""))
-                if not lab or lab["kind"] == "readonly":
-                    return self.reply({"error": "this lab cannot be run"}, 400)
-                run, log = start_run(lab)
-                if not run:
-                    return self.reply({"ok": False, "build_log": log})
+            lab = find_lab(body.get("id", ""))
+            if not lab or lab["kind"] == "readonly":
+                return self.reply({"error": "this lab cannot be run"}, 400)
+            run, log = start_run(lab)
+            if not run:
+                return self.reply({"ok": False, "build_log": log})
             with RUNS_LOCK:
                 RUNS[run.id] = run
             return self.reply({"ok": True, "run": run.id, "build_log": log})

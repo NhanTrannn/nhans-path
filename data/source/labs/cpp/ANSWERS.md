@@ -902,3 +902,192 @@ Error
 - `enum class Status : char` sets the underlying type to char → sizeof = 1. enum class does not convert to int implicitly; use `static_cast`.
 
 **Exam relevance:** Syntax: `[capture](params) mutable noexcept -> ret { body }`. A capture-less lambda converts to a function pointer. enum class avoids name clashes (two enums both having `Red`) and accidental comparisons between different enums.
+
+### 30_struct_memory — Structures, array size, references vs pointers, new/delete
+
+**Question:** What is sizeof(nums) / sizeof(nums[0])? Inside a function that takes int arr[], what is sizeof(arr)? Does changing a struct passed by value change the caller's struct? After r = b, does r refer to b? What does *p print after new int(42), and what does arr[2] print after new int[5]{1, 2, 3}?
+
+**Expected output:**
+
+```text
+sizeof(nums) = 20, elements = 5
+inside function: sizeof(arr) = 8
+sum = 150
+grid[1][2] = 6, rows = 2
+after foreach: 20 100
+c1 = BMW 1999, c2 = Ford
+after by_ref: c1.year = 2000
+anonymous struct: 7
+a = 3, b = 2, &r == &a ? 1
+a = 7, b = 9
+*q = 42, arr[2] = 3, arr[4] = 0
+q == nullptr ? 1
+Volvo 2020
+```
+
+**Explanation:**
+
+- `sizeof(nums)` is 5 × 4 = 20 bytes; dividing by the size of one element gives the element count (W3Schools' "Get Array Size").
+- An array parameter decays to a pointer: `int arr[]` is `int *arr`, so `sizeof(arr)` is 8 on 64-bit. That is why the function also needs the length `n`.
+- `sizeof(grid) / sizeof(grid[0])` = 24 / 12 = 2 rows.
+- `for (int &n : nums)` modifies the array (doubles it); `for (int n : nums)` works on copies, so `n = 0` changes nothing.
+- Struct assignment `c2 = c1` copies every member; `by_value` modifies its own copy, `by_ref` modifies the caller's struct.
+- `r = b` does **not** reseat the reference: it assigns 2 to `a`. Then `r++` makes `a` 3. A pointer can be pointed elsewhere (`p = &b`).
+- `new int[5]{1, 2, 3}` value-initializes the rest to 0. `new` pairs with `delete`, `new[]` with `delete[]`; setting the pointer to `nullptr` afterwards avoids a dangling pointer.
+- `heap->brand` is shorthand for `(*heap).brand`.
+
+**Exam relevance:** Array decay in function parameters, reference vs pointer (must be initialized, cannot be null, cannot be reseated), new/delete pairing, and pass by value vs reference for structs are classic multiple-choice traps.
+
+### 31_friend_inheritance — Encapsulation, friend, multilevel/multiple inheritance, templates
+
+**Question:** Does set_salary(-5) change the salary? Can a friend function read a private member? In what order do the constructors of SportsCar run? Which constructor runs first for class Duck : public Swimmer, public Flyer? Through a Base*, which sound()/speak() runs? What do Box<int> and Box<string> print?
+
+**Expected output:**
+
+```text
+salary = 5000
+audit sees private salary = 5000
+Vehicle Car SportsCar
+brand = Ford
+~SportsCar ~Car ~Vehicle 
+Swimmer Flyer Duck
+fly swim 
+Animal::sound Dog::speak
+Dog::sound Dog::speak
+Box<int> = 7, Box<string> = hi
+bigger(3, 9) = 9, bigger<double>(2, 2.5) = 2.5
+```
+
+**Explanation:**
+
+- The setter validates its input, so -5 is rejected — that is the point of encapsulation (private data, public get/set).
+- `friend void audit(const Employee&)` is a non-member function, but it may access `salary`.
+- Multilevel inheritance: constructors run from the top base down (Vehicle → Car → SportsCar), destructors in reverse. `brand` is `protected`, so SportsCar can read it.
+- Multiple inheritance: bases are constructed in the order of the **base list** (`Swimmer, Flyer`), whatever order the initializer list uses (hence `-Wreorder`).
+- `sound()` is not virtual → `pa->sound()` uses the static type (Animal). `speak()` is virtual → the dynamic type (Dog) is used.
+- Templates: the compiler generates `Box<int>` and `Box<string>` separately. `bigger(2, 2.5)` would not compile (T deduced as int and double), so the lab writes `bigger<double>`.
+
+**Exam relevance:** Friend functions are not members and are not inherited. Know the access table: public inheritance keeps public/protected, protected inheritance turns public into protected, private inheritance turns both into private; private members are never accessible in derived classes.
+
+### 32_files — Files with <fstream>
+
+**Question:** After writing two lines with ofstream and opening the same file again with ofstream, how many lines are left? And with ios::app? How many words does >> read from "Hello file world"? What does is_open() return for a missing file?
+
+**Expected output:**
+
+```text
+after first write: 2 lines
+after second ofstream: 1 lines
+after ios::app: 2 lines
+getline: [only line]
+words with >> on the rest: 3
+after overwrite: [Only line]
+missing.is_open() = 0, !missing = 1
+```
+
+**Explanation:**
+
+- `ofstream` opens in `ios::out | ios::trunc` mode by default: the second open erases the two old lines.
+- `ios::app` writes at the end, keeping the old content.
+- `getline` reads up to `'\n'` and drops it; `>>` reads whitespace-separated words, so "Hello file world" is 3 words.
+- `fstream` with `ios::in | ios::out` opens an existing file without truncating; `seekp`/`seekg` move the write/read positions.
+- Opening a missing file does not throw: `is_open()` is false and the stream is in a failed state (`!missing` is true).
+- Each stream closes its file in its destructor (the `{ }` blocks), so `close()` is optional.
+
+**Exam relevance:** The three classes (`ofstream` write, `ifstream` read, `fstream` both), default open modes, and the correct reading loop `while (getline(f, line))` instead of `while (!f.eof())`.
+
+### 33_containers — STL containers, iterators, algorithms
+
+**Question:** What are v.front(), v.back() and v.size() after pop_back? What does a list print after push_front/pop_back? In what order does a stack pop 1, 2, 3? A queue? What does a set print from {"BMW", "Ford", "BMW", "Audi"}? What does m["Volvo"] do when the key is missing? What does find return when the value is not there?
+
+**Expected output:**
+
+```text
+vector: front = Opel, back = Ford, size = 3, empty = 0
+v.at(5) threw out_of_range
+list: 1 2 3
+stack pops: 3 2 1, queue pops: 1 2 3
+deque: d[0] = 1, d.back() = 3, size = 3
+set: Audi Ford, size = 2
+map size before = 2, m["Volvo"] = 0, size after = 3, count("Bo") = 0
+Adele=45 Bo=20 John=32 
+sorted: 1 2 3 4 5, find 4 at index 3, find 9 == end ? 1
+reverse: 5 4 3 2 1, max = 5, min = 1
+```
+
+**Explanation:**
+
+- vector: `push_back("Tesla")` then `pop_back()` removes it again; `v[0] = "Opel"` replaces Volvo. `at()` checks the index and throws `out_of_range`; `[]` does not check.
+- list: `push_front`/`pop_front` exist (vector has neither). A list has no `[]`.
+- stack is LIFO (3 2 1), queue is FIFO (1 2 3). Both only expose one or two ends (`top`; `front`/`back`).
+- deque: fast insertion at both ends and `[]` access.
+- set: sorted and unique — the duplicate BMW and the second insert of Ford are ignored, then BMW is erased.
+- `m["Volvo"]` on a missing key **inserts** `{"Volvo", 0}` (size 2 → 3). Use `count`/`find`/`at` to look up without inserting. A map iterates in key order.
+- `find` returns an iterator; `end()` means not found. `it - v.begin()` is the index. `rbegin()`/`rend()` iterate backwards.
+
+**Exam relevance:** Pick the right container: vector (random access, end), list (insert/erase anywhere, no indexing), deque (both ends), stack/queue (adapters, no iteration), set/map (sorted, unique keys, O(log n)).
+
+### 34_namespaces_scope — Namespaces, scope, auto, <cmath>, random numbers
+
+**Question:** Which x does each line print? What type does auto deduce for 5, 5.0, 'a' and "hi"? What are sqrt(64), pow(2, 10), round(2.5), round(-2.5), ceil(-1.5), floor(-1.5)? Does rand() give the same sequence after srand(42) twice?
+
+**Expected output:**
+
+```text
+global x = 1
+block x = 20, ::x = 1
+local x = 10, Bosch::x = 2, BL::x = 3, BL::twice(4) = 8
+after loop, local x = 10
+counter() third call = 3
+auto: int 1, double 1, char 1, const char* 1, string 1
+5 / 2 = 2, 5 / 2.0 = 2.5, 7 % 3 = 1
+sqrt(64) = 8, pow(2, 10) = 1024, cbrt(27) = 3
+round(2.5) = 3, round(-2.5) = -3, ceil(-1.5) = -1, floor(-1.5) = -2, trunc(-1.5) = -1
+abs(-3) = 3, max(5, 10) = 10, min(5, 10) = 5
+same seed, same sequence ? 1
+rand() % 6 + 1 always in 1..6 ? 1, RAND_MAX >= 32767 ? 1
+```
+
+**Explanation:**
+
+- The first line runs before the local `x` is declared, so `x` is the global one. An inner declaration shadows the outer one; `::x` always reaches the global scope.
+- `Bosch::x`, `Bosch::Lab::x` (through the alias `namespace BL = Bosch::Lab;`) are separate variables.
+- The `x` inside the for loop is a new variable in the loop's scope; the local `x` stays 10.
+- A `static` local keeps its value between calls (1, 2, 3).
+- `auto` takes the initializer's type: `"hi"` is `const char*`, not `std::string`.
+- `round` rounds halfway cases away from zero; `ceil` goes up, `floor` down, `trunc` toward zero. `pow` returns a double (prints 1024).
+- `rand()` is deterministic for a given seed; `srand(time(0))` changes the seed each run. `rand() % 6 + 1` maps to 1..6 (slightly biased; `<random>` is better).
+
+**Exam relevance:** Scope resolution `::`, why `using namespace std;` can cause ambiguity, `auto` with string literals, and `<cmath>` rounding functions on negative numbers.
+
+### 35_input_validation_ctime — Input validation and <ctime>
+
+**Question:** The input is "abc 42" — what does the first >> into an int leave in n, and what does fail() return? After clear() but without ignore(), does the next >> succeed? After reading 30 with >>, what does getline read? What date does mktime turn 32 January into? How many days between 1 Feb and 1 Mar 2026?
+
+**Expected output:**
+
+```text
+read 'abc' into int: n = 0, fail() = 1
+after clear() only: fail() = 1
+after clear() + ignore(): n = 42, fail() = 0
+age = 30, getline right after >> = []
+second getline = [John Smith]
+-5 is out of range, accepted 7
+access denied, age = 15
+32 January 2026 -> 2026-02-01 Sunday, tm_mon = 1, tm_wday = 0
+days from 1 Feb to 1 Mar 2026 = 28
+time(nullptr) > 1.7e9 ? 1, sizeof(time_t) = 8
+```
+
+**Explanation:**
+
+- A failed extraction sets `failbit` and (since C++11) stores 0. The text "abc" stays in the stream.
+- `clear()` only resets the flags; the next `>>` sees "abc" again and fails again. You need `clear()` **and** `ignore(...)` to discard the bad input — exactly the W3Schools validation loop `while (!(cin >> x)) { cin.clear(); cin.ignore(10000, '\n'); }`.
+- `>>` leaves the `'\n'` after 30, so `getline` reads an empty string. Use `cin >> ws` or `ignore()` before `getline`.
+- A range check loop keeps reading until the value is valid.
+- `throw age2;` throws an int; `catch (int)` receives it.
+- `struct tm`: `tm_year` counts from 1900, `tm_mon` is 0–11, `tm_wday` 0 = Sunday. `mktime` normalizes 32 January to 1 February and fills in the weekday. `difftime` returns seconds as a double; February 2026 has 28 days.
+- `time(nullptr)` returns the seconds since 1 January 1970 (the Unix epoch) in a 64-bit `time_t`.
+
+**Exam relevance:** Robust input reading with `cin.fail()/clear()/ignore()`, the `>>` + `getline` newline trap, and the basic `<ctime>` API: `time`, `ctime`, `localtime`, `mktime`, `strftime`, `difftime`, `clock`.
+

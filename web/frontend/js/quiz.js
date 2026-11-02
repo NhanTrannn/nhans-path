@@ -1,11 +1,11 @@
 // Quiz: pick a topic, answer (practice / mock exam), results, keyboard shortcuts.
 import { $, h, mode, quiz, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { inline, md } from "./render.js";
-import { hueStyle, renderNav, ring, theoryBanner, topicGroups, topicHue } from "./nav.js";
+import { hueStyle, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { qStats, qStore } from "./theory.js";
 
 // ---------- quiz
-// Default: every question, practice mode. Mock exam only when asked for (the "mock exam" button on the Overview page).
+// Default: every question, practice mode. Mock exam only when asked for (the "mock exam" buttons on the Overview and Quiz pages).
 let quizCfg = { topics: null, count: "all", exam: false, filter: "all" };
 delete store.__quizCfg;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -34,43 +34,44 @@ function renderQuizSetup() {
   const allIds = TOPICS.map(t => t.id);
   const totalQ = TOPICS.reduce((n, t) => n + t.questions.length, 0);
   const allWrong = qStats(TOPICS.flatMap(t => t.questions)).wrong;
-  const card = t => {
-    const st = qStats(t.questions), pct = st.total ? 100 * st.done / st.total : 0;
-    return h("div", { class: "card topic-card", style: hueStyle(topicHue(t)), role: "button", tabindex: "0",
-      onclick: () => go({ topics: [t.id] }),
-      onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go({ topics: [t.id] }); } } },
-      h("div", { class: "eyebrow" }, `${t.questions.length} questions`),
-      h("div", { class: "t" }, t.title),
-      h("div", { class: "bar" }, h("div", { style: `width:${pct}%` })),
-      h("div", { class: "foot" },
-        h("span", { class: "muted" }, st.done ? `${st.done}/${st.total} done` : "not started"),
-        st.wrong ? h("button", { class: "small wrong-chip", title: "Redo only the questions of this topic that are currently wrong",
-          onclick: e => { e.stopPropagation(); go({ topics: [t.id], filter: "wrong" }); } }, `↻ ${st.wrong} wrong`) : null));
-  };
-  $("#main").replaceChildren(h("div", { class: "setup" },
+  $("#main").replaceChildren(h("div", { class: "page" },
     theoryBanner(),
     h("div", { class: "eyebrow" }, `${TOPICS.length} topics · ${totalQ} questions`),
     h("div", { class: "title-row" }, h("h2", {}, "Quiz"),
-      h("span", { class: "sp", style: "flex:1" }),
-      h("button", { class: "small", onclick: () => go({ topics: allIds }) }, `🔀 Mix all topics (${totalQ})`),
-      allWrong ? h("button", { class: "small", onclick: () => go({ topics: allIds, filter: "wrong" }) }, `↻ Review ${allWrong} wrong`) : null),
-    h("p", { class: "muted", style: "margin:4px 0 14px" }, "Click a topic to answer all of its questions, or mix a whole group (questions and options are shuffled). Shortcuts: 1–4 or A–D to pick, Enter for the next question, Esc to exit."),
-    topicGroups().map(g => groupSection(g, card))));
+      h("span", { style: "flex:1" }),
+      h("button", { class: "small", onclick: () => go({ topics: allIds }) }, `Mix all topics (${totalQ})`),
+      allWrong ? h("button", { class: "small", onclick: () => go({ topics: allIds, filter: "wrong" }) }, `Review ${allWrong} wrong`) : null,
+      h("button", { class: "small primary", disabled: !totalQ, onclick: () => go({ topics: allIds, count: "20", exam: true }) }, "20-question mock exam")),
+    h("p", { class: "lead" }, "Click a topic to answer all of its questions, or mix a whole group (questions and options are shuffled). Shortcuts: 1–4 or A–D to pick, Enter for the next question, Esc to exit."),
+    topicGroups().map(g => groupSection(g, go))));
 }
 
-// One group (C, C++, Linux, …): heading with mix / review-wrong buttons, then its topic cards
-function groupSection(g, card) {
-  const ids = g.topics.map(t => t.id), qs = g.topics.flatMap(t => t.questions), st = qStats(qs);
-  const go = over => startQuiz({ topics: ids, count: "all", filter: "all", exam: false, ...over });
-  return h("section", { class: "quiz-group", style: hueStyle(topicHue(g.topics[0])) },
+// One group (C, C++, Linux, …): heading with mix / redo-wrong buttons, then a table of its topics
+function groupSection(g, go) {
+  const ids = g.topics.map(t => t.id), st = qStats(g.topics.flatMap(t => t.questions));
+  const row = t => {
+    const s = qStats(t.questions), start = () => go({ topics: [t.id] });
+    return h("tr", { class: "go", tabindex: "0", onclick: start, onkeydown: e => { if (e.key === "Enter") start(); } },
+      h("td", {}, t.title),
+      h("td", { class: "num" }, String(s.total)),
+      h("td", { class: "num" }, s.done ? String(s.done) : "—"),
+      h("td", { class: "num hide-sm" }, s.done ? `${Math.round(100 * (s.done - s.wrong) / s.done)}%` : "—"),
+      h("td", { class: "num" + (s.wrong ? " bad" : "") }, s.wrong ? String(s.wrong) : "—"),
+      h("td", { class: "acts" }, s.wrong ? h("button", { class: "small", title: "Redo only the questions of this topic that are currently wrong",
+        onclick: e => { e.stopPropagation(); go({ topics: [t.id], filter: "wrong" }); } }, `Redo ${s.wrong} wrong`) : null));
+  };
+  return h("section", { class: "group-sec", style: hueStyle(topicHue(g.topics[0])) },
     h("div", { class: "group-head" },
       h("span", { class: "sw" }),
       h("h3", {}, g.name),
-      h("span", { class: "muted" }, `${g.topics.length} topic${g.topics.length > 1 ? "s" : ""} · ${st.done}/${st.total} done`),
-      h("span", { class: "sp", style: "flex:1" }),
-      g.topics.length > 1 ? h("button", { class: "small", onclick: () => go({}) }, `🔀 Mix ${g.name} (${st.total})`) : null,
-      st.wrong ? h("button", { class: "small wrong-chip", onclick: () => go({ filter: "wrong" }) }, `↻ ${st.wrong} wrong`) : null),
-    h("div", { class: "topic-cards" }, g.topics.map(card)));
+      h("span", { class: "muted" }, `${g.topics.length} topic${g.topics.length > 1 ? "s" : ""} · ${st.done}/${st.total} answered`),
+      h("span", { style: "flex:1" }),
+      g.topics.length > 1 ? h("button", { class: "small", onclick: () => go({ topics: ids }) }, `Mix ${g.name} (${st.total})`) : null,
+      st.wrong ? h("button", { class: "small", onclick: () => go({ topics: ids, filter: "wrong" }) }, `Redo ${st.wrong} wrong`) : null),
+    h("div", { class: "tbl-wrap" }, h("table", { class: "data" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Topic"), h("th", { class: "num" }, "Questions"), h("th", { class: "num" }, "Answered"),
+        h("th", { class: "num hide-sm" }, "Correct"), h("th", { class: "num" }, "Wrong"), h("th", {}))),
+      h("tbody", {}, g.topics.map(row)))));
 }
 
 export function startQuiz(over) {
@@ -189,7 +190,7 @@ function renderQuestion() {
       h("div", { class: "qbar" }, h("div", { style: `width:${100 * answered / items.length}%` })),
       h("span", { class: "muted" }, exam ? `${answered} answered` : `${right}/${answered} correct`),
       h("span", { class: "muted", id: "qclock" }, fmtTime(Date.now() - quiz.start))),
-    h("div", { class: "card qcard", style: hueStyle(topicHue(it.q.topic)) }, h("div", { class: "bd" },
+    h("div", { class: "card qcard" }, h("div", { class: "bd" },
       ...questionBlock(it),
       it.q.multi ? h("div", { class: "qhint" }, "Select all correct answers" + (exam ? "" : ", then press Check")) : null,
       opts, feedback, buttons)),
@@ -207,8 +208,8 @@ function renderResult() {
     h("div", { class: "title-row" }, h("h2", {}, "Results")),
     h("div", { class: "card", style: "margin-top:12px" }, h("div", { class: "bd" },
       h("div", { class: "result-top" },
-        ring(pct, `var(--${pct >= 80 ? "ok" : pct >= 50 ? "warn" : "bad"})`, `${pct}%`),
-        h("div", {}, h("div", { style: "font-size:22px;font-weight:700" }, pct >= 80 ? "Excellent!" : pct >= 50 ? "Not bad — review the ones you missed" : "Needs more review"),
+        h("div", { class: "score " + (pct >= 80 ? "ok" : pct >= 50 ? "warn" : "bad") }, `${pct}%`),
+        h("div", {}, h("div", { class: "res-title" }, pct >= 80 ? "Excellent" : pct >= 50 ? "Not bad — review the ones you missed" : "Needs more review"),
           h("div", { class: "muted" }, `${right}/${done.length} correct · ${fmtTime((quiz.end || Date.now()) - quiz.start)}` + (done.length < items.length ? ` · ${items.length - done.length} skipped` : ""))),
         h("div", { class: "tbl-wrap md" }, h("table", {}, h("tr", {}, h("th", {}, "Topic"), h("th", {}, "Correct")),
           Object.entries(byTopic).map(([t, [a, b]]) => h("tr", {}, h("td", {}, t), h("td", {}, `${a}/${b}`)))))),
@@ -223,7 +224,7 @@ function renderResult() {
           `${String.fromCharCode(65 + k)}. `, h("span", { html: inline(x.q.options[oi].text) }),
           x.q.options[oi].ok ? " ✓" : x.picked.has(oi) ? " ✗ (your pick)" : "")),
         x.q.why ? h("div", { class: "md muted", html: md(x.q.why) }) : null))))
-      : h("p", { class: "verdict ok" }, "No wrong answers 🎉")));
+      : h("p", { class: "verdict ok" }, "No wrong answers.")));
   $("#main").scrollTop = 0;
 }
 

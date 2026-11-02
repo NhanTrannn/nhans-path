@@ -7,6 +7,6 @@ tags: [sagemaker, setup, basic]
 
 ## Theory
 
-### Amazon SageMaker 
+### Amazon SageMaker
 
-#### 
+####

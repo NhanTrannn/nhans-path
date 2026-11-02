@@ -116,7 +116,8 @@ mean renumbering everything by hand):
 - Start each point with the **key term in bold**, then the explanation: `- **Detached thread**: cleans up by itself…`.
 - Tables and code blocks can go anywhere; they are not numbered.
 - More than about 9 points in one `###` part → split it into `####` sections (`make check` warns).
-- The table of contents on the right lists the `###` parts and their `####` sections.
+- The sidebar of the Theory tab lists each topic's `###` parts (and the theory index shows them under each topic);
+  the part being read also shows its `####` sections.
 - VS Code's preview (Ctrl+Shift+V) shows plain bullets; the numbers only appear in the web UI.
 
 ### Other rules

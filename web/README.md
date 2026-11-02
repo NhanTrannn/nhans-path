@@ -19,13 +19,13 @@ web/
 │   └── jobwrap.py           runs a program the way a shell runs a foreground job (Ctrl+C/Z, orphans)
 └── frontend/                no build step: index.html loads js/main.js as an ES module, which imports the rest
     ├── index.html           page shell
-    ├── css/style.css        styles (light/dark)
+    ├── css/style.css        styles: design tokens (light/dark) and the size scale at the top, then one section per screen
     └── js/
-        ├── core.js          h(), api(), progress storage (localStorage), migrations, shared state + set({...}), theme
+        ├── core.js          h(), api(), progress storage (localStorage), migrations, shared state + set({...}), theme, text size
         ├── render.js        code highlighting, markdown
-        ├── terminal.js      in-browser terminal + Terminal 2
-        ├── nav.js           sidebar, topic colors, icons
-        ├── home.js          Overview page
+        ├── terminal.js      in-browser terminal of a lab (output, stdin, Ctrl keys, kill, ps)
+        ├── nav.js           top bar (mode tabs, Resume, exam chip), sidebar (lab / theory tree / quiz lists, hide / resize), icons
+        ├── home.js          Overview page (continue, needs review, progress tables, exam date)
         ├── lab.js           lab page + prediction/output diff
         ├── labindex.js      lab topics (LAB_TOPIC_DEFS), lab index and topic pages
         ├── theory.js        theory pages
@@ -56,7 +56,7 @@ every lab/topic/page, answers quizzes by clicking, uses the search page, and fai
 | GET | `/api/search?q=…&kind=lab\|theory\|quiz&tag=…` | full-text search (every word as a prefix, ranked by bm25); matches are wrapped in `\x02…\x03` |
 | GET | `/api/tags` | `[{tag, count}]` |
 | GET | `/api/migrations` | `data/migrations/*.json`: old id → new id, applied once to the saved progress |
-| POST | `/api/runs` | `{id}`: build & run a lab; `{terminal: true}`: open bash |
+| POST | `/api/runs` | `{id}`: build & run a lab (the shell lab opens bash) |
 | GET | `/api/runs/<run>?from=N` | output from chunk N, state, PID |
 | POST | `/api/runs/<run>/input` | `{text}` sent to stdin |
 | POST | `/api/runs/<run>/key` | `{key: "c" \| "z" \| "\\" \| "d"}` like Ctrl+C/Z/\/D |

@@ -1,5 +1,7 @@
 build/
 __pycache__/
+# local notes for Claude Code, never committed
+CLAUDE.md
 # personal notes (e.g. copied from a course), never committed
 data/source/theory/private/
 # generated from data/source (step 2)

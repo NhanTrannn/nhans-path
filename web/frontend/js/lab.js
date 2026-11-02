@@ -1,8 +1,8 @@
 // Lab page: predict the output -> run -> compare (diff) -> answer.
-import { $, current, DIR_NAMES, fileTab, h, ignoreNums, LABS, labState, labTopic, ROOT, saveStore, set, setHash } from "./core.js";
+import { $, current, DIR_NAMES, fileTab, h, ignoreNums, LABS, labState, labTopic, ROOT, saveStore, set, setHash, store } from "./core.js";
 import { highlight, inline, langOf, md } from "./render.js";
-import { openDock, RUNS, runText, startRun, termView, VIEWS } from "./terminal.js";
-import { HUE, hueStyle, renderNav } from "./nav.js";
+import { RUNS, runText, startRun, termView, VIEWS } from "./terminal.js";
+import { renderNav } from "./nav.js";
 import { labTopicById, labTopicOf } from "./labindex.js";
 
 // ---------- compare a prediction with the real output
@@ -40,6 +40,8 @@ export function go(id) {
   set({ mode: "lab", current: LABS.find(l => l.id === id) || LABS[0] });
   if (!labTopicById(labTopic)?.labs.includes(current)) set({ labTopic: labTopicOf(current)?.id || null });
   setHash("lab/" + current.id);
+  Object.assign(store.__last ||= {}, { lab: current.id, kind: "lab" });   // for Continue (Overview) and Resume (top bar)
+  saveStore();
   renderNav();
   renderLab();
   $("#main").scrollTop = 0;
@@ -48,11 +50,11 @@ export function go(id) {
 function renderLab() {
   const lab = current, st = labState(lab.id), m = lab.meta;
   const main = $("#main");
-  Object.keys(VIEWS).forEach(k => k !== "terminal" && delete VIEWS[k]);
+  Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
 
   const chips = h("div", { class: "chips" },
     m.topic ? h("span", { class: "chip tone" }, m.topic) : null,
-    lab.unstable ? h("span", { class: "chip warn", title: "Order/values may differ between runs" }, "⚠️ nondeterministic output") : null,
+    lab.unstable ? h("span", { class: "chip warn", title: "Order/values may differ between runs" }, "nondeterministic output") : null,
     m.warning ? h("span", { class: "chip bad" }, "!!! " + m.warning) : null,
     m.warn_build ? h("span", { class: "chip warn", title: m.warn_build }, "intentional compiler warning") : null);
 
@@ -81,7 +83,7 @@ function renderLab() {
   ta.addEventListener("input", () => { st.pred = ta.value; saveStore(); renderNav(); refreshCompare(); });
   const runnable = lab.kind !== "readonly";
   const runBtn = h("button", { class: "primary", disabled: !runnable, onclick: () => doRun() },
-    lab.kind === "shell" ? "▶ Open bash" : "▶ Build & run");
+    lab.kind === "shell" ? "Open bash" : "Build & run");
   const doRun = async () => {
     if (!runnable) return;
     await startRun(lab.id, { id: lab.id });
@@ -100,8 +102,8 @@ function renderLab() {
       h("div", { class: "bd" },
         lab.kind === "shell"
           ? h("div", {}, h("p", { style: "margin-top:0" }, "Open a real bash (scratch directory ", h("code", {}, "build/shell"), ") and work through the 20 drills on the left. Type commands in the stdin box."), runBtn)
-          : h("div", {}, h("p", { style: "margin-top:0" }, "This lab needs ", h("code", {}, "sudo"), " and linux-headers, so it does not run in the web UI. Follow the README in ", h("b", {}, "Terminal 2"), " (bottom right) or a normal terminal."),
-              h("button", { onclick: () => openDock(`cd data/source/labs/kernel-module && make\n`) }, "Open Terminal 2 and build the module"))));
+          : h("div", {}, h("p", { style: "margin-top:0" }, "This lab needs ", h("code", {}, "sudo"), " and linux-headers, so it does not run in the web UI. Follow the README in a normal terminal (in VS Code: ", h("kbd", {}, "Ctrl"), "+", h("kbd", {}, "`"), "), starting with ",
+              h("code", {}, "cd data/source/labs/kernel-module && make"), "."))));
 
   // --- terminal + compare
   const compareBody = h("div", { class: "bd" });
@@ -119,11 +121,11 @@ function renderLab() {
     else parts.push(h("div", { class: "muted", style: "margin-bottom:4px" }, "Your prediction ↔ real output" + (r.done ? "" : " (running…)")), diffView(st.pred, got, ["prediction", "real output"]));
     if (st.revealed && lab.expected && r?.rid)
       parts.push(h("div", { class: "muted", style: "margin:14px 0 4px" }, "Expected output (ANSWERS.md) ↔ real output"), diffView(lab.expected, got, ["expected", "real output"]));
-    if (lab.unstable) parts.push(h("p", { class: "muted" }, "⚠️ This lab's output is nondeterministic: a different order or PID is not necessarily wrong. Read the explanation in the answer."));
+    if (lab.unstable) parts.push(h("p", { class: "muted" }, "Note: this lab's output is nondeterministic, so a different order or PID is not necessarily wrong. Read the explanation in the answer."));
     compareBody.replaceChildren(...parts);
   }
 
-  const term = termView(lab.id, { signals: lab.kind === "program", empty: lab.kind === "shell" ? "Press ▶ Open bash to start." : runnable ? "Not run yet. Press ▶ to build & run." : "Reading only, not run in the web UI.", onUpdate: refreshCompare });
+  const term = termView(lab.id, { signals: lab.kind === "program", empty: lab.kind === "shell" ? "Press Open bash to start." : runnable ? "Not run yet. Press Build & run." : "Reading only, not run in the web UI.", onUpdate: refreshCompare });
   const termCard = h("div", { class: "card", hidden: !runnable },
     h("div", { class: "hd" }, lab.kind === "program" ? [h("span", { class: "step" }, "2"), "Run"] : "bash", term.stateEl, h("span", { class: "sp" }),
       h("button", { class: "small", disabled: !runnable, onclick: doRun }, "Run again")),
@@ -158,7 +160,7 @@ function renderLab() {
     h("button", { disabled: idx <= 0, onclick: () => go(LABS[idx - 1].id) }, "← Previous lab"),
     h("button", { disabled: idx >= LABS.length - 1, onclick: () => go(LABS[idx + 1].id) }, "Next lab →"));
 
-  main.replaceChildren(h("div", { class: "page", style: hueStyle(HUE[lab.dir] ?? 245) },
+  main.replaceChildren(h("div", { class: "page" },
     h("div", { class: "eyebrow" }, (t => t ? [h("a", { href: "#labs/" + t.id, title: "All labs of this topic" }, `${t.group} · ${t.title}`), ` · lab ${t.labs.indexOf(lab) + 1}/${t.labs.length} · ${lab.dir}`] : `${lab.dir} · ${DIR_NAMES[lab.dir] || ""}`)(labTopicById(labTopic))),
     h("div", { class: "title-row" }, h("h2", {}, lab.title), h("span", { class: "muted" }, lab.id)),
     chips,

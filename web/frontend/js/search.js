@@ -1,12 +1,12 @@
 // Search page: one box for labs, theory sections and quiz questions (GET /api/search, SQLite FTS5 on the backend).
 import { $, api, esc, h, set, setHash, TOPICS } from "./core.js";
-import { HUE, hueStyle, renderNav, topicHue } from "./nav.js";
+import { renderNav } from "./nav.js";
 import { go } from "./lab.js";
 import { showTopic } from "./theory.js";
 import { startQuiz } from "./quiz.js";
 
 const KINDS = { "": "All", lab: "Labs", theory: "Theory", quiz: "Quiz" };
-const ICON = { lab: "🧪", theory: "📘", quiz: "✍️" };
+const KIND_LABEL = { lab: "Lab", theory: "Theory", quiz: "Quiz" };
 let kind = "", tag = "", tags = null, seq = 0;
 
 // Server text marks matches with \x02 … \x03: escape everything else, then turn the marks into <mark>
@@ -22,13 +22,14 @@ function open(r) {
   if (q) startQuiz({ list: [{ ...q, topic: t }] });
 }
 
+// Where a result lives: the lab id, or "group · topic" for theory sections and questions
 function where(r) {
-  if (r.kind === "lab") return [r.item_id, HUE[r.grp] ?? 245];
+  if (r.kind === "lab") return r.item_id;
   const t = TOPICS.find(x => x.id === r.item_id.split("#")[0]) || topicOfQuestion(r.item_id);
-  return [t ? `${t.group} · ${t.title}` : r.grp, t ? topicHue(t) : 245];
+  return t ? `${t.group} · ${t.title}` : r.grp;
 }
 
-// The box in the sidebar header (index.html): search while typing
+// The box in the top bar (index.html): search while typing
 export function initSearchBox() {
   const input = $("#searchBox");
   let timer = 0;
@@ -52,18 +53,15 @@ export async function showSearch(q = "") {
   if (mine !== seq) return;   // a newer search already started
 
   const chip = (label, on, onclick) => h("button", { class: "small" + (on ? " on" : ""), onclick }, label);
-  const row = r => {
-    const [sub, hue] = where(r);
-    return h("div", { class: "card lab-row search-row", style: hueStyle(hue), role: "button", tabindex: "0",
+  const row = r => h("div", { class: "card lab-row search-row", role: "button", tabindex: "0",
       onclick: () => open(r), onkeydown: e => { if (e.key === "Enter") open(r); } },
-      h("span", { class: "kind" }, ICON[r.kind]),
+      h("span", { class: "kind" }, KIND_LABEL[r.kind]),
       h("span", { class: "grow" },
         h("b", { html: marked(plain(r.title)) }),
-        h("small", {}, `${KINDS[r.kind].replace(/s$/, "")} · ${sub}`),
+        h("small", {}, where(r)),
         r.snippet ? h("span", { class: "snip", html: marked(plain(r.snippet)) }) : null));
-  };
   const counts = Object.fromEntries(Object.keys(KINDS).map(k => [k, results.filter(r => r.kind === k).length]));
-  $("#main").replaceChildren(h("div", { class: "setup" },
+  $("#main").replaceChildren(h("div", { class: "page" },
     h("div", { class: "eyebrow" }, q.trim() ? `${results.length}${results.length === 60 ? "+" : ""} results` : "Search"),
     h("div", { class: "title-row" }, h("h2", {}, q.trim() ? `“${q.trim()}”` : "Search")),
     h("div", { class: "row search-filters" },

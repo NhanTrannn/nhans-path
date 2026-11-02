@@ -49,15 +49,16 @@ npm start       # the same, if Node/npm is installed
 ```
 Other npm commands: `npm run build` (= make), `npm run clean`, `npm run check`, `npm run lab linux-process/01_fork_count` (= make run T=...).
 - **Labs**: pick a topic (labs are grouped like the theory and quiz pages), then in each lab predict the output → build & run it right in the browser (a real terminal: Ctrl+C/Ctrl+Z/stdin/kill/ps) → compare your prediction with the real output → read the answer and self-grade.
-- **Theory**: summaries in 19 topics (including a "Tricky questions" trap list), read from `data/source/theory/`.
-- **Quiz**: 529 questions with explanations; click a topic to answer all of its questions, mix all topics, or review the ones you got wrong. A 20-question mock exam is on the Overview page.
-- **Search** (box at the top of the sidebar, or press `/`): labs, theory sections and quiz questions at once, filter by kind or tag.
-- **Terminal 2** (bottom right): a real bash for labs that need 2 terminals.
+- **Overview**: where to continue (last topic/section read, last lab), the topics with the most wrong answers, progress by group, and an exam date you can set (the countdown shows in the top bar).
+- **Theory**: summaries in 22 topics (including a "Tricky questions" trap list), read from `data/source/theory/`; the index lists every topic with its sections, and the sidebar shows the sections of the topic being read.
+- **Quiz**: 631 questions with explanations, grouped like the theory (C, C++, Linux, ALP, …); click a topic to answer all of its questions, mix all topics, review the ones you got wrong, or take a 20-question mock exam.
+- **Search** (box in the top bar, or press `/`): labs, theory sections and quiz questions at once, filter by kind or tag.
+- **Layout**: the top bar also has a sidebar toggle, **Resume** (back to the last section or lab you opened), the exam countdown and the text size (A− / A+). Drag the sidebar's edge to resize it (double-click resets). Everything is scaled up a little on wide screens; these settings are kept in your browser.
 - Only needs the Python 3 that ships with Ubuntu; nothing else to install. Progress is stored in your browser.
 - Frontend/backend layout and API: see `web/README.md`.
 
 ## Labs to note
-- Need **2 terminals**: `linux-process/05_zombie`, `linux-signal/03_kill_test`, `linux-ipc/03_fifo`.
+- Need **2 terminals**: `linux-process/05_zombie`, `linux-signal/03_kill_test`, `linux-ipc/03_fifo`. In the web UI the lab's own `kill`/`ps` buttons cover most of it; otherwise open a second terminal (e.g. VS Code's, Ctrl+`).
 - **Hang / run long on purpose** (press **Ctrl+C** to quit): `linux-process/05_zombie`, `linux-signal/01_sigint_handler`, `linux-signal/03_kill_test`, `linux-thread/03_deadlock`.
 - `kernel-module` is **not** part of the top-level `make` — see `data/source/labs/kernel-module/README.md`.
 - `shell/drills.md`: 20 command drills, nothing to compile.
@@ -127,6 +128,14 @@ Following the Udemy course *Beginning C++ Programming* (sections 6–23):
 - `27_streams.cpp` — I/O streams: formatting with iomanip, sticky and non-sticky manipulators, stringstream, error state
 - `28_stl_algorithms.cpp` — STL: iterators, algorithms, accumulate, remove does not erase, map/set, deque, stack/queue/priority_queue
 - `29_lambda_enum.cpp` — Lambdas (captures, mutable, use with algorithms) and enum / enum class
+
+Following the W3Schools C++ tutorial (https://www.w3schools.com/cpp/):
+- `30_struct_memory.cpp` — Structures, array size with sizeof, references vs pointers, new/delete, passing arrays and structures
+- `31_friend_inheritance.cpp` — Encapsulation, friend functions, multilevel and multiple inheritance, class templates
+- `32_files.cpp` — Files with <fstream>: ofstream, ifstream, fstream, open modes, getline vs >>
+- `33_containers.cpp` — STL containers: vector, list, stack, queue, deque, set, map, iterators, algorithms
+- `34_namespaces_scope.cpp` — Namespaces, scope and shadowing, auto, <cmath>, random numbers with a fixed seed
+- `35_input_validation_ctime.cpp` — Input validation (fail, clear, ignore), getline after >>, dates with <ctime>
 
 ### linux-process
 - `01_fork_count.c` — fork() three times
@@ -206,7 +215,7 @@ Following the Udemy course *Beginning C++ Programming* (sections 6–23):
 
 ## Theory + quizzes (`data/source/theory/`)
 - `c/` C language
-- `cpp/` basics · functions & pointers · classes & operators · OOP · exceptions, I/O & STL · modern STL (partly following the Udemy course)
+- `cpp/` basics · functions & pointers · classes & operators · OOP · exceptions, I/O & STL · modern STL (partly following the Udemy course) · W3Schools: basics · classes & errors · STL
 - `linux/` processes & memory · signals & IPC · threads & sync · shell & filesystem
 - `alp/` the book Advanced Linux Programming, chapters 1–2, 3, 4, 5
 - `build-kernel/` build, link & debug · kernel & embedded

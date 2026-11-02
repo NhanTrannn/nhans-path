@@ -1,8 +1,8 @@
-// In-browser terminal: runs labs via /api/runs, polls output, Ctrl+C/Z/D, kill, ps; Terminal 2.
-import { $, api, esc, h } from "./core.js";
+// In-browser terminal of a lab: runs it via /api/runs, polls output, Ctrl+C/Z/D, kill, ps.
+import { api, esc, h } from "./core.js";
 import { renderNav } from "./nav.js";
 
-// ---------- terminal (used by each lab and by Terminal 2)
+// ---------- terminal (one per lab page)
 export const RUNS = {};   // slot -> { rid, chunks, next, state, pid, done, result, log }
 const cleanTerm = s => s.replace(/\x1b\[[0-?]*[ -\/]*[@-~]/g, "").replace(/\x1b\][^\x07]*(\x07|\x1b\\)/g, "").replace(/\r+\n/g, "\n").replace(/[\r\x07]/g, "");
 export const runText = r => r ? cleanTerm(r.chunks.filter(c => c[0] === "out").map(c => c[1]).join("")) : "";
@@ -87,19 +87,3 @@ export async function startRun(slot, body) {
   poll(slot);
   return true;
 }
-
-// ---------- Terminal 2
-let dockTerm = null;
-export async function openDock(cmd) {
-  $("#dock").hidden = false;
-  $("#dockToggle").hidden = true;
-  if (!dockTerm) {
-    dockTerm = termView("terminal", { signals: false, empty: "Opening bash…" });
-    $("#dockTerm").append(dockTerm.box);
-  }
-  if (!RUNS.terminal || RUNS.terminal.done) await startRun("terminal", { terminal: true });
-  if (cmd) api(`/api/runs/${RUNS.terminal.rid}/input`, { text: cmd });
-  dockTerm.focus();
-}
-$("#dockToggle").onclick = () => openDock();
-$("#dockHide").onclick = () => { $("#dock").hidden = true; $("#dockToggle").hidden = false; };
