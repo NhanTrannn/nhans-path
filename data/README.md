@@ -1,4 +1,4 @@
-# data — content of bosch-lab
+# data — content of Nhan's Path
 
 ```
 data/
@@ -7,11 +7,11 @@ data/
 │   └── theory/<group>/           NN-topic.md (theory + quiz); private/ is not committed
 ├── migrations/YYYY-MM-DD-*.json  old id -> new id, applied once to the progress saved in the browser
 ├── schema.sql                    tables of the database
-└── bosch-lab.db                  generated: cache + search index (not committed)
+└── nhans-path.db                 generated: cache + search index (not committed)
 ```
 
 Markdown and C/C++ files are the source of truth: easy to edit in VS Code, reviewable with `git diff`.
-Anything generated from them (binaries in `build/`, the database `bosch-lab.db`) can be deleted and rebuilt.
+Anything generated from them (binaries in `build/`, the database `nhans-path.db`) can be deleted and rebuilt.
 The web server rebuilds the database by itself whenever a source file changes; `make db` does it by hand.
 
 After editing, run `make check` (or reload the web UI — it rereads the files on every request).

@@ -66,7 +66,7 @@ Distinguish `>`, `>>`, `2>/dev/null`, `&>` and `tee`. Write the output of `date`
 
 ## Drill 06
 
-In the `bosch-lab` directory, find every line containing `fork` in the `.c` files, with line numbers. Then: count the files containing `pthread`, search case-insensitively, and print the lines of a file that do NOT contain `#include`.
+In the `nhans-path` directory, find every line containing `fork` in the `.c` files, with line numbers. Then: count the files containing `pthread`, search case-insensitively, and print the lines of a file that do NOT contain `#include`.
 
 ```sh
 # your commands:
@@ -114,7 +114,7 @@ Count how many users use each shell (field 7 of `/etc/passwd`), sorted in descen
 
 ## Drill 10
 
-Count the lines, words and bytes of `/etc/passwd`. Count the `.c` files in `bosch-lab`.
+Count the lines, words and bytes of `/etc/passwd`. Count the `.c` files in `nhans-path`.
 
 ```sh
 # your commands:

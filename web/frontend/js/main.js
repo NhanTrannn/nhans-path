@@ -14,7 +14,7 @@ import { initSearchBox, showSearch } from "./search.js";
   applyMigrations(migs);
   initSearchBox();
   initSidebar();
-  set({ ROOT: d.root, LABS: d.labs, TOPICS: th.topics || [] });
+  set({ ROOT: d.root, LABS: d.labs, CAN_RUN: d.can_run !== false, TOPICS: th.topics || [] });
   route();
 })().catch(e => { $("#main").innerHTML = `<div class="empty">Cannot reach the server: ${esc(e.message)}</div>`; });
 function route() {

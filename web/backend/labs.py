@@ -81,7 +81,7 @@ def discover():
         if d not in answers:
             answers[d] = parse_answers(d)
         sec, whole = answers[d]
-        files = [str((LABS_DIR / f).relative_to(ROOT)) for f in files]
+        files = [(LABS_DIR / f).relative_to(ROOT).as_posix() for f in files]
         src = (ROOT / files[0]).read_text(encoding="utf-8", errors="replace")
         meta = parse_header(src) if files[0].endswith((".c", ".cpp")) else {}
         key = name if name in sec else re.sub(r"_(reader|writer)$", "", name)

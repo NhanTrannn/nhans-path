@@ -1,5 +1,5 @@
--- bosch-lab database, generated from data/source by web/backend/db.py (make db).
--- data/bosch-lab.db is not committed: delete it any time, it is rebuilt when the sources change.
+-- Nhan's Path database, generated from data/source by web/backend/db.py (make db).
+-- data/nhans-path.db is not committed: delete it any time, it is rebuilt when the sources change.
 
 CREATE TABLE meta (
   key   TEXT PRIMARY KEY,

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Backend for the bosch-lab web UI. Python 3 standard library only.
+"""Backend for the Nhan's Path web UI. Python 3 standard library only.
 
     python3 web/backend/server.py [--port 8000]     (or: make web / npm start)
 
 Serves the frontend (web/frontend) and a JSON API:
-  GET  /api/labs                 labs + source code + answers
+  GET  /api/labs                 labs + source code + answers (+ can_run: false on Windows, where labs cannot run)
   GET  /api/theory               theory + quiz questions
   GET  /api/search?q=…           full-text search (&kind=lab|theory|quiz, &tag=…)
   GET  /api/tags                 tags with their counts
@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from config import BACKEND, FRONTEND, MIGRATIONS_DIR, ROOT, SOURCE
 import db
 from labs import find_lab
-from runner import KEYS, RUNS, RUNS_LOCK, SIGNALS, gc_runs, kill_all_runs, start_run
+from runner import CAN_RUN, KEYS, RUNS, RUNS_LOCK, SIGNALS, gc_runs, kill_all_runs, start_run
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                 ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
@@ -37,7 +37,7 @@ MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "bosch-lab"
+    server_version = "nhans-path"
 
     def log_message(self, fmt, *args):
         pass
@@ -67,9 +67,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(url.path)
         if url.path.startswith("/media/"):
             return self.media(unquote(url.path[len("/media/"):]))
-        # Content comes from data/bosch-lab.db, which db.py rebuilds whenever a file in data/source changes
+        # Content comes from data/nhans-path.db, which db.py rebuilds whenever a file in data/source changes
         if url.path == "/api/labs":
-            return self.reply({"root": str(ROOT), "labs": db.labs()})
+            # root for vscode://file<root>/<file>: "/home/u/nhans-path", or "/C:/Users/u/nhans-path" on Windows
+            root = ROOT.as_posix()
+            return self.reply({"root": root if root.startswith("/") else "/" + root, "can_run": CAN_RUN, "labs": db.labs()})
         if url.path == "/api/theory":
             return self.reply({"topics": db.topics()})
         if url.path == "/api/search":
@@ -175,8 +177,11 @@ def main():
     args = ap.parse_args()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     srv.daemon_threads = True
-    print(f"bosch-lab web: http://localhost:{args.port}  (Ctrl+C to stop)", flush=True)
-    threading.Thread(target=reload_on_change, daemon=True).start()
+    print(f"Nhan's Path web: http://localhost:{args.port}  (Ctrl+C to stop)", flush=True)
+    if os.name == "posix":  # os.execv on Windows starts a detached copy instead: restart by hand there
+        threading.Thread(target=reload_on_change, daemon=True).start()
+    if not CAN_RUN:
+        print("Labs cannot run on this OS (they need Linux or WSL2): theory, quizzes and answers still work.", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

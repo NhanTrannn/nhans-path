@@ -1,7 +1,7 @@
 """Paths and constants shared by the backend."""
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]   # the bosch-lab directory
+ROOT = Path(__file__).resolve().parents[2]   # the repository root
 BACKEND = Path(__file__).resolve().parent
 FRONTEND = BACKEND.parent / "frontend"
 
@@ -11,7 +11,7 @@ LABS_DIR = SOURCE / "labs"          # labs/<dir>/<lab>.c|.cpp + ANSWERS.md
 THEORY_DIR = SOURCE / "theory"      # theory/<group>/NN-<topic>.md
 MIGRATIONS_DIR = ROOT / "data" / "migrations"
 # Generated from SOURCE (cache + search index), rebuilt automatically when a source file changes
-DB_PATH = ROOT / "data" / "bosch-lab.db"
+DB_PATH = ROOT / "data" / "nhans-path.db"
 SCHEMA = ROOT / "data" / "schema.sql"
 
 # Lab directories built by the top-level Makefile (same list as DIRS there), in display order

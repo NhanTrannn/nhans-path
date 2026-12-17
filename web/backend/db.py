@@ -9,6 +9,8 @@ import os
 import re
 import sqlite3
 import threading
+import time
+from contextlib import contextmanager
 
 from config import DB_PATH, ROOT, SCHEMA, SOURCE
 from labs import discover
@@ -28,10 +30,16 @@ def signature():
     return h.hexdigest()
 
 
+@contextmanager
 def connect():
+    """Read-only use: `with connect() as con:` closes the file at the end (sqlite3's own `with` does not, and an
+    open file blocks the swap in build() on Windows)."""
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
-    return con
+    try:
+        yield con
+    finally:
+        con.close()
 
 
 def ensure():
@@ -97,7 +105,14 @@ def build(sig=None):
     con.execute("INSERT INTO meta VALUES ('signature', ?)", (sig or signature(),))
     con.commit()
     con.close()
-    os.replace(tmp, DB_PATH)
+    for attempt in range(50):
+        try:
+            os.replace(tmp, DB_PATH)
+            return
+        except PermissionError:  # Windows: another request still has the old file open; it closes it in a moment
+            if attempt == 49:
+                raise
+            time.sleep(0.1)
 
 
 # ---------- reads (same JSON as the parsers return, so the frontend does not care where it comes from)

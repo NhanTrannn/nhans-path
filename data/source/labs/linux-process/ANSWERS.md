@@ -129,7 +129,7 @@ Terminal 2:
 ```text
 Parent 8100: exiting after 1s
 Child 8101: before, PPID = 8100
-user@ubuntu:~/bosch-lab$ Child 8101: after,  PPID = 1      <- or the PID of "systemd --user"
+user@ubuntu:~/nhans-path$ Child 8101: after,  PPID = 1      <- or the PID of "systemd --user"
 ```
 
 **Explanation:**

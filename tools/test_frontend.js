@@ -47,7 +47,7 @@ const curl = path => new TextDecoder().decode(GLib.spawn_command_line_sync(`curl
 globalThis.fetch = async path => ({ json: async () => JSON.parse(curl(path)) });
 
 // Old progress, to check the migration runs at startup
-ls["bosch-lab:v1"] = JSON.stringify({ "linux-process/01_fork_count": { mark: "wrong" }, "03-process/02_fork_if": { mark: "right" }, __read: { "01-c": true } });
+ls["nhans-path:v1"] = JSON.stringify({ "linux-process/01_fork_count": { mark: "wrong" }, "03-process/02_fork_if": { mark: "right" }, __read: { "01-c": true } });
 
 const step = async (name, fn) => {
   try { await fn(); print("ok   " + name); } catch (e) { errors.push(name); print(`FAIL ${name}: ${e}\n${e.stack}`); }
@@ -61,8 +61,8 @@ const main = el("main");
 const kids = n => JSON.stringify(n.children.length);
 await step("startup + migration", () => {
   if (!core.LABS.length || !core.TOPICS.length) throw new Error("data not loaded");
-  const st = JSON.parse(ls["bosch-lab:v1"]);
-  if (!st["linux-process/02_fork_if"] || st["03-process/02_fork_if"] || !st.__read["c/c-language"]) throw new Error("migration not applied: " + ls["bosch-lab:v1"]);
+  const st = JSON.parse(ls["nhans-path:v1"]);
+  if (!st["linux-process/02_fork_if"] || st["03-process/02_fork_if"] || !st.__read["c/c-language"]) throw new Error("migration not applied: " + ls["nhans-path:v1"]);
 });
 const nav = await import(`file://${FRONT}/js/nav.js`);
 const home = await import(`file://${FRONT}/js/home.js`);

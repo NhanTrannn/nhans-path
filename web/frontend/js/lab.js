@@ -1,5 +1,6 @@
 // Lab page: predict the output -> run -> compare (diff) -> answer.
-import { $, current, DIR_NAMES, fileTab, h, ignoreNums, LABS, labState, labTopic, ROOT, saveStore, set, setHash, store } from "./core.js";
+// When the server cannot run labs (Windows): predict -> compare with the expected output -> answer.
+import { $, CAN_RUN, current, DIR_NAMES, fileTab, h, ignoreNums, LABS, labState, labTopic, ROOT, saveStore, set, setHash, store } from "./core.js";
 import { highlight, inline, langOf, md } from "./render.js";
 import { RUNS, runText, startRun, termView, VIEWS } from "./terminal.js";
 import { renderNav } from "./nav.js";
@@ -78,10 +79,12 @@ function renderLab() {
   showFile(Math.min(fileTab, lab.files.length - 1));
 
   // --- prediction
-  const ta = h("textarea", { placeholder: "Write the output you expect here, then press Run (Ctrl+Enter)…", spellcheck: "false" });
+  const ta = h("textarea", { placeholder: CAN_RUN ? "Write the output you expect here, then press Run (Ctrl+Enter)…" : "Write the output you expect here, then compare it with the expected output…", spellcheck: "false" });
   ta.value = st.pred;
   ta.addEventListener("input", () => { st.pred = ta.value; saveStore(); renderNav(); refreshCompare(); });
-  const runnable = lab.kind !== "readonly";
+  const runnable = CAN_RUN && lab.kind !== "readonly";
+  const step = CAN_RUN ? { compare: "3", answer: "4" } : { compare: "2", answer: "3" };
+  const noRunNote = "Labs cannot run on this machine: building and running them needs Linux or WSL2 (see README).";
   const runBtn = h("button", { class: "primary", disabled: !runnable, onclick: () => doRun() },
     lab.kind === "shell" ? "Open bash" : "Build & run");
   const doRun = async () => {
@@ -97,18 +100,20 @@ function renderLab() {
       lab.question ? h("div", { class: "q", html: `<b>Question:</b> ${inline(lab.question)}` }) : null,
       m.predict && m.predict !== lab.question ? h("div", { class: "muted", style: "margin-bottom:8px" }, m.predict) : null,
       ta,
-      h("div", { class: "row" }, runBtn, h("span", { class: "muted" }, h("kbd", {}, "Ctrl"), "+", h("kbd", {}, "Enter"), " to run · notes are saved in your browser"))))
+      CAN_RUN ? h("div", { class: "row" }, runBtn, h("span", { class: "muted" }, h("kbd", {}, "Ctrl"), "+", h("kbd", {}, "Enter"), " to run · notes are saved in your browser"))
+        : h("p", { class: "muted" }, noRunNote, " Compare your prediction with the expected output in step 2 instead.")))
     : h("div", { class: "card" }, h("div", { class: "hd" }, lab.kind === "shell" ? "Command practice" : "Reading"),
       h("div", { class: "bd" },
         lab.kind === "shell"
-          ? h("div", {}, h("p", { style: "margin-top:0" }, "Open a real bash (scratch directory ", h("code", {}, "build/shell"), ") and work through the 20 drills on the left. Type commands in the stdin box."), runBtn)
+          ? CAN_RUN ? h("div", {}, h("p", { style: "margin-top:0" }, "Open a real bash (scratch directory ", h("code", {}, "build/shell"), ") and work through the 20 drills on the left. Type commands in the stdin box."), runBtn)
+            : h("p", { style: "margin-top:0" }, noRunNote, " Work through the 20 drills on paper or in a Linux terminal, then check them against the answer.")
           : h("div", {}, h("p", { style: "margin-top:0" }, "This lab needs ", h("code", {}, "sudo"), " and linux-headers, so it does not run in the web UI. Follow the README in a normal terminal (in VS Code: ", h("kbd", {}, "Ctrl"), "+", h("kbd", {}, "`"), "), starting with ",
               h("code", {}, "cd data/source/labs/kernel-module && make"), "."))));
 
   // --- terminal + compare
   const compareBody = h("div", { class: "bd" });
   const compareCard = h("div", { class: "card", hidden: lab.kind !== "program" },
-    h("div", { class: "hd" }, h("span", { class: "step" }, "3"), "Compare", h("span", { class: "sp" }),
+    h("div", { class: "hd" }, h("span", { class: "step" }, step.compare), "Compare", h("span", { class: "sp" }),
       h("label", { class: "muted", title: "Replace every number with # when comparing (PIDs, addresses…)" },
         h("input", { type: "checkbox", checked: ignoreNums, onchange: e => { set({ ignoreNums: e.target.checked }); refreshCompare(); } }), " ignore numbers (PIDs…)")),
     compareBody);
@@ -116,6 +121,15 @@ function renderLab() {
     if (lab.kind !== "program") return;
     const r = RUNS[lab.id], got = runText(r);
     const parts = [];
+    if (!CAN_RUN) {
+      if (!lab.expected) parts.push(h("div", { class: "muted" }, "This lab has no expected output in ANSWERS.md: read the answer instead."));
+      else if (!st.pred?.trim()) parts.push(h("div", { class: "muted" }, "You have not written a prediction yet. Write one in step 1 to compare."));
+      else if (!st.revealed) parts.push(h("div", { class: "row", style: "margin:0" }, h("button", { onclick: () => reveal(true) }, "Compare with the expected output"),
+        h("span", { class: "muted" }, "this also opens the answer")));
+      else parts.push(h("div", { class: "muted", style: "margin-bottom:4px" }, "Your prediction ↔ expected output (ANSWERS.md)"), diffView(st.pred, lab.expected, ["prediction", "expected"]));
+      if (lab.unstable) parts.push(h("p", { class: "muted" }, "Note: this lab's output is nondeterministic, so a different order or PID is not necessarily wrong. Read the explanation in the answer."));
+      return compareBody.replaceChildren(...parts);
+    }
     if (!r || !r.rid) parts.push(h("div", { class: "muted" }, "Run the lab to compare your prediction with the real output."));
     else if (!st.pred.trim()) parts.push(h("div", { class: "muted" }, "You have not written a prediction yet. Write one in step 1 to compare."));
     else parts.push(h("div", { class: "muted", style: "margin-bottom:4px" }, "Your prediction ↔ real output" + (r.done ? "" : " (running…)")), diffView(st.pred, got, ["prediction", "real output"]));
@@ -133,12 +147,13 @@ function renderLab() {
 
   // --- answer
   const ansBody = h("div", { class: "bd" });
+  const reveal = on => { st.revealed = on; saveStore(); renderAnswer(); refreshCompare(); };
   const markBtn = (k, label) => h("button", { class: "small" + (st.mark === k ? " on" : ""), onclick: () => { st.mark = st.mark === k ? null : k; saveStore(); renderNav(); renderAnswer(); } }, label);
   function renderAnswer() {
     if (!st.revealed) {
       ansBody.replaceChildren(h("div", { class: "spoiler" },
-        h("p", { class: "muted", style: "margin-top:0" }, "Open only after you have predicted and run it yourself."),
-        h("button", { onclick: () => { st.revealed = true; saveStore(); renderAnswer(); refreshCompare(); } }, "Show answer & explanation")));
+        h("p", { class: "muted", style: "margin-top:0" }, CAN_RUN ? "Open only after you have predicted and run it yourself." : "Open only after you have written your prediction."),
+        h("button", { onclick: () => reveal(true) }, "Show answer & explanation")));
       return;
     }
     const notes = h("dl", { class: "notes" },
@@ -149,9 +164,9 @@ function renderLab() {
       lab.kind === "program" ? h("div", { class: "row", style: "margin:0 0 10px" }, h("b", {}, "Self-grade:"), markBtn("right", "✓ I got it right"), markBtn("wrong", "✗ I got it wrong")) : null,
       h("div", { class: "md", html: md(lab.answer || "_No answer in ANSWERS.md._") }),
       notes.children.length ? notes : null,
-      h("div", { class: "row" }, h("button", { class: "small", onclick: () => { st.revealed = false; saveStore(); renderAnswer(); refreshCompare(); } }, "Hide answer")));
+      h("div", { class: "row" }, h("button", { class: "small", onclick: () => reveal(false) }, "Hide answer")));
   }
-  const ansCard = h("div", { class: "card" }, h("div", { class: "hd" }, lab.kind === "program" ? [h("span", { class: "step" }, "4"), "Answer"] : "Answer"), ansBody);
+  const ansCard = h("div", { class: "card" }, h("div", { class: "hd" }, lab.kind === "program" ? [h("span", { class: "step" }, step.answer), "Answer"] : "Answer"), ansBody);
   renderAnswer();
   refreshCompare();
 

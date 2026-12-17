@@ -68,7 +68,7 @@ date | tee -a log.txt # show on screen and append to the file
 
 ### Drill 06
 
-In the `bosch-lab` directory, find every line containing `fork` in the `.c` files, with line numbers. Then: count the files containing `pthread`, search case-insensitively, and print the lines of a file that do NOT contain `#include`.
+In the `nhans-path` directory, find every line containing `fork` in the `.c` files, with line numbers. Then: count the files containing `pthread`, search case-insensitively, and print the lines of a file that do NOT contain `#include`.
 
 ```sh
 grep -rn "fork" --include="*.c" .
@@ -116,7 +116,7 @@ cut -d: -f7 /etc/passwd | sort | uniq -c | sort -nr
 
 ### Drill 10
 
-Count the lines, words and bytes of `/etc/passwd`. Count the `.c` files in `bosch-lab`.
+Count the lines, words and bytes of `/etc/passwd`. Count the `.c` files in `nhans-path`.
 
 ```sh
 wc /etc/passwd          # lines  words  bytes  name
@@ -197,7 +197,7 @@ Compare `df -h` and `du -sh`. Which directory under `/var` takes the most space?
 
 ```sh
 df -h                   # free space of each mounted FILESYSTEM
-du -sh ~/bosch-lab      # total size of one DIRECTORY
+du -sh ~/nhans-path     # total size of one DIRECTORY
 sudo du -sh /var/* 2>/dev/null | sort -h | tail -3
 df -i                   # free inodes
 lsblk                   # disks / partitions

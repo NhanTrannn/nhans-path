@@ -1,9 +1,9 @@
-# Top-level Makefile for bosch-lab
+# Top-level Makefile for Nhan's Path
 #   make                                  build every lab into build/<dir>/<lab>
 #   make run T=linux-process/01_fork_count  build and run one lab
 #   make check                            check data/source (question ids, answers, format)
 #   make ids                              give new quiz questions a stable {#id}
-#   make db                               rebuild data/bosch-lab.db now (the web server also does it on its own)
+#   make db                               rebuild data/nhans-path.db now (the web server also does it on its own)
 #   make test-web                         smoke-test the web UI in gjs (needs a running make web)
 #   make clean
 #   make web                              start the web UI at http://localhost:8000

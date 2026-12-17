@@ -11,7 +11,7 @@
 #include <linux/kernel.h>
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("bosch-lab");
+MODULE_AUTHOR("Nhan's Path");
 MODULE_DESCRIPTION("Hello world kernel module");
 
 static int count = 1;

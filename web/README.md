@@ -10,12 +10,12 @@ Open http://localhost:8000. Nothing else to install: the backend uses only the P
 ```
 web/
 ├── backend/                 Python 3, standard library only (http.server + sqlite3)
-│   ├── server.py            HTTP: serves the frontend + JSON API, restarts itself when a .py file changes
+│   ├── server.py            HTTP: serves the frontend + JSON API, restarts itself when a .py file changes (not on Windows)
 │   ├── config.py            paths, lab directories, theory groups, time/output limits
 │   ├── labs.py              parses labs (header comment of each source file) + each lab dir's ANSWERS.md
 │   ├── theory.py            parses data/source/theory/<group>/*.md -> theory + quiz questions (stable {#id}, tags)
-│   ├── db.py                builds data/bosch-lab.db from the parsers (schema: data/schema.sql), reads it, full-text search
-│   ├── runner.py            builds with the top-level Makefile, runs labs in a pty, keeps the output
+│   ├── db.py                builds data/nhans-path.db from the parsers (schema: data/schema.sql), reads it, full-text search
+│   ├── runner.py            builds with the top-level Makefile, runs labs in a pty, keeps the output (CAN_RUN = False on Windows)
 │   └── jobwrap.py           runs a program the way a shell runs a foreground job (Ctrl+C/Z, orphans)
 └── frontend/                no build step: index.html loads js/main.js as an ES module, which imports the rest
     ├── index.html           page shell
@@ -35,7 +35,7 @@ web/
 ```
 
 **Content** lives outside `web/`, in `data/source/` (see `data/README.md`). The backend keeps a SQLite copy in
-`data/bosch-lab.db`: on every API call `db.ensure()` compares a hash of the source files (path, size, mtime) with the
+`data/nhans-path.db`: on every API call `db.ensure()` compares a hash of the source files (path, size, mtime) with the
 one stored in the database and rebuilds it if anything changed (about 0.1 s), so editing content still only needs a
 page reload. The database is a cache: delete it any time.
 
@@ -51,7 +51,7 @@ every lab/topic/page, answers quizzes by clicking, uses the search page, and fai
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/labs` | labs, source code, questions, answers |
+| GET | `/api/labs` | labs, source code, questions, answers; `can_run: false` when the server cannot run labs (Windows) |
 | GET | `/api/theory` | theory topics and quiz questions |
 | GET | `/api/search?q=…&kind=lab\|theory\|quiz&tag=…` | full-text search (every word as a prefix, ranked by bm25); matches are wrapped in `\x02…\x03` |
 | GET | `/api/tags` | `[{tag, count}]` |

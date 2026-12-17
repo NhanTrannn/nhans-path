@@ -1,4 +1,4 @@
-/* bosch-lab UI: design tokens (light/dark), page frame, then each screen.
+/* Nhan's Path UI: design tokens (light/dark), page frame, then each screen.
    Look: academic / documentation — paper background, ink text, one accent (navy), serif headings, thin rules
    instead of shadows, no gradients or emoji. Take colors from the variables below instead of hard-coding new ones. */
 :root {

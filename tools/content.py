@@ -140,7 +140,8 @@ def assign_ids():
             used[prefix] += 1
             lines[i] = f"{lines[i].rstrip()} {{#{prefix}-{used[prefix]:03d}}}"
             added += 1
-        path.write_text("\n".join(lines), encoding="utf-8")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:  # keep LF on Windows too
+            f.write("\n".join(lines))
         print(f"{path.relative_to(ROOT)}: {len(missing)} id(s) added")
     print(f"{added} id(s) added")
     return 0

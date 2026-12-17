@@ -1,18 +1,18 @@
-# bosch-lab — hands-on C/C++ & Linux System labs
+# Nhan's Path — hands-on C/C++ & Linux System labs
 
 Preparation for the **C++ and Linux System Knowledge** assessment (Thursday 29 Oct 2026). Each lab is a short, self-contained program.
 **Predict the output before running it**, then compare with the lab's `ANSWERS.md` (or the lab page in the web UI).
 
 ## Repository layout
 ```
-bosch-lab/
+nhans-path/
 ├── data/
 │   ├── source/                 content, written by hand (markdown + C/C++) — see data/README.md
 │   │   ├── labs/<dir>/         one directory per lab group: NN_name.c|.cpp + ANSWERS.md
 │   │   └── theory/<group>/     NN-topic.md: theory + quiz (private/ = personal notes, not in git)
 │   ├── migrations/             old id -> new id maps, so renames keep your progress
 │   ├── schema.sql              SQLite tables + full-text index
-│   └── bosch-lab.db            generated from source/ (cache + search, not in git)
+│   └── nhans-path.db           generated from source/ (cache + search, not in git)
 ├── tools/                      content.py: make check · make ids — test_frontend.js: make test-web
 ├── web/                        study UI: backend/ (Python stdlib + SQLite) + frontend/ (ES modules, no build) — see web/README.md
 ├── build/                      compiled labs, build/<dir>/<lab> (generated, not in git)
@@ -22,21 +22,35 @@ A lab is named `<dir>/<lab>` everywhere (`make run T=…`, `build/…`, the web 
 `linux-process/01_fork_count` = `data/source/labs/linux-process/01_fork_count.c` → `build/linux-process/01_fork_count`.
 
 ## Setup
-Everything runs on Linux (fork, signals, POSIX IPC, a pty for the web terminal). On Windows, use **WSL2**: Ubuntu
-inside Windows, with no VM to start by hand.
+Building and running the labs needs Linux (fork, signals, POSIX IPC, a pty for the web terminal). Pick one:
 
-**Windows (WSL2)**
+**Windows, Python only (theory, quizzes, labs without running them)**
+1. Install Python 3 (python.org or the Microsoft Store) and Git for Windows.
+2. In a terminal (PowerShell or VS Code):
+   ```sh
+   git clone https://github.com/NhanTrannn/nhans-path.git
+   cd nhans-path
+   python web/backend/server.py
+   ```
+   then open http://localhost:8000.
+
+- Theory, quizzes and search work as on Linux. A lab page shows its code: write your prediction, then compare it with
+  the expected output from `ANSWERS.md`. The Build & run step and the bash of the shell drills are turned off.
+- There is no `make`: `python tools/content.py check` replaces `make check` (and `... ids` replaces `make ids`).
+- The server does not restart itself on Windows: after editing a backend `.py` file, stop it (Ctrl+C) and start it again.
+
+**Windows with WSL2 (everything, labs included)**: Ubuntu inside Windows, with no VM to start by hand.
 1. PowerShell as administrator: `wsl --install -d Ubuntu`, reboot, then open **Ubuntu** from the Start menu and create a user.
 2. In the Ubuntu terminal:
    ```sh
    sudo apt update && sudo apt install build-essential gdb strace ltrace valgrind git
-   git clone https://github.com/NhanTrannn/bosch-lab.git ~/bosch-lab
-   cd ~/bosch-lab && code .
+   git clone https://github.com/NhanTrannn/nhans-path.git ~/nhans-path
+   cd ~/nhans-path && code .
    ```
 3. VS Code (installed on Windows): add the **WSL** extension, then the **C/C++** extension (it installs "in WSL"). `code .`
    opens the repo inside WSL, so the VS Code terminal (Ctrl+`) is an Ubuntu bash.
 
-- Keep the repo in the WSL file system (`~/bosch-lab`), not under `/mnt/c/...`: builds there are much slower.
+- Keep the repo in the WSL file system (`~/nhans-path`), not under `/mnt/c/...`: builds there are much slower.
 - `make web`, then open http://localhost:8000 in the Windows browser (WSL2 forwards localhost).
 - Every lab runs under WSL2 except `kernel-module` (no headers for Microsoft's kernel; see its README).
 
@@ -51,7 +65,7 @@ VS Code: install the **C/C++** extension (Microsoft).
 make                                     # build everything into build/
 make run T=linux-process/01_fork_count   # build and run one lab
 make check                               # validate data/source (ids, answers, quiz format)
-make db                                  # rebuild data/bosch-lab.db (the web server also does it on its own)
+make db                                  # rebuild data/nhans-path.db (the web server also does it on its own)
 make test-web                            # smoke-test the web UI (needs gjs and a running make web)
 make clean
 ```
@@ -73,7 +87,7 @@ Other npm commands: `npm run build` (= make), `npm run clean`, `npm run check`, 
 - **Quiz**: 631 questions with explanations, grouped like the theory (C, C++, Linux, ALP, …); click a topic to answer all of its questions, mix all topics, review the ones you got wrong, or take a 20-question mock exam.
 - **Search** (box in the top bar, or press `/`): labs, theory sections and quiz questions at once, filter by kind or tag.
 - **Layout**: the top bar also has a sidebar toggle, **Resume** (back to the last section or lab you opened), the exam countdown and the text size (A− / A+). Drag the sidebar's edge to resize it (double-click resets). Everything is scaled up a little on wide screens; these settings are kept in your browser.
-- Only needs the Python 3 that ships with Ubuntu; nothing else to install. Progress is stored in your browser.
+- Only needs Python 3 (the one that ships with Ubuntu, or python.org on Windows); nothing else to install. Progress is stored in your browser.
 - Frontend/backend layout and API: see `web/README.md`.
 
 ## Labs to note

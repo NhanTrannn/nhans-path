@@ -1,21 +1,26 @@
 """Build labs with the top-level Makefile and run them in a pty via jobwrap.py (like a real terminal)."""
 import codecs
-import fcntl
 import os
-import pty
 import signal
 import struct
 import subprocess
 import sys
-import termios
 import threading
 import time
 import uuid
 
+try:  # Linux (or WSL) only. Without them (Windows) labs cannot run; theory, quizzes and answers still work.
+    import fcntl
+    import pty
+    import termios
+    CAN_RUN = True
+except ImportError:
+    CAN_RUN = False
+
 from config import BACKEND, OUTPUT_LIMIT, PROGRAM_LIMIT, ROOT, SHELL_ARGV, SHELL_LIMIT
 
 SIGNALS = {name: getattr(signal, "SIG" + name) for name in
-           ["INT", "QUIT", "TERM", "KILL", "USR1", "USR2", "STOP", "CONT", "TSTP", "HUP"]}
+           ["INT", "QUIT", "TERM", "KILL", "USR1", "USR2", "STOP", "CONT", "TSTP", "HUP"] if hasattr(signal, "SIG" + name)}
 KEYS = {"c": b"\x03", "z": b"\x1a", "\\": b"\x1c", "d": b"\x04"}
 
 BUILD_LOCK = threading.Lock()
@@ -171,6 +176,8 @@ RUNS_LOCK = threading.Lock()
 
 
 def start_run(lab):
+    if not CAN_RUN:
+        return None, "Running labs needs Linux or WSL2 (fork, signals and a pty do not exist on Windows)."
     if lab["kind"] == "shell":
         cwd = ROOT / "build" / "shell"
         cwd.mkdir(parents=True, exist_ok=True)

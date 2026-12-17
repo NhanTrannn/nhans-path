@@ -17,17 +17,18 @@ export const api = async (path, body) => {
 };
 
 // ---------- state saved in the browser (predictions, right/wrong)
-const STORE_KEY = "bosch-lab:v1";
+const STORE_KEY = "nhans-path:v1";
 export let store = {};
 try { store = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { store = {}; }
 export const saveStore = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch {} };
 export const labState = id => (store[id] ||= { pred: "", mark: null, revealed: false });
 
 // Shared state: other modules read these live bindings and change them with set({ name: value })
-export let ROOT = "", LABS = [], current = null, filter = "all", fileTab = 0, ignoreNums = false;
+// CAN_RUN is false when the server runs on Windows: labs cannot be built/run there, only predicted and compared
+export let ROOT = "", LABS = [], current = null, filter = "all", fileTab = 0, ignoreNums = false, CAN_RUN = true;
 export let mode = "lab", TOPICS = [], currentTopic = null, quiz = null, labTopic = null;
 const SETTERS = {
-  ROOT: v => { ROOT = v; }, LABS: v => { LABS = v; }, TOPICS: v => { TOPICS = v; }, current: v => { current = v; },
+  ROOT: v => { ROOT = v; }, LABS: v => { LABS = v; }, CAN_RUN: v => { CAN_RUN = v; }, TOPICS: v => { TOPICS = v; }, current: v => { current = v; },
   filter: v => { filter = v; }, fileTab: v => { fileTab = v; }, ignoreNums: v => { ignoreNums = v; }, mode: v => { mode = v; },
   currentTopic: v => { currentTopic = v; }, quiz: v => { quiz = v; }, labTopic: v => { labTopic = v; },
 };
@@ -54,7 +55,7 @@ const THEMES = { auto: ["◐", "Theme: follows the system — click for light"],
 function applyTheme(t) {
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
-  try { t === "auto" ? localStorage.removeItem("bosch-lab:theme") : localStorage.setItem("bosch-lab:theme", t); } catch {}
+  try { t === "auto" ? localStorage.removeItem("nhans-path:theme") : localStorage.setItem("nhans-path:theme", t); } catch {}
   const btn = document.getElementById("themeBtn");
   if (btn) { btn.textContent = THEMES[t][0]; btn.title = THEMES[t][1]; btn.setAttribute("aria-label", THEMES[t][1]); }
 }
@@ -79,7 +80,7 @@ const SIZES = { "-2": 90, "-1": 95, "0": 100, "1": 105, "2": 110, "3": 120, "4":
   const step = d => {
     i = Math.min(steps.length - 1, Math.max(0, i + d));
     if (steps[i] === "0") delete root.dataset.size; else root.dataset.size = steps[i];
-    try { steps[i] === "0" ? localStorage.removeItem("bosch-lab:size") : localStorage.setItem("bosch-lab:size", steps[i]); } catch {}
+    try { steps[i] === "0" ? localStorage.removeItem("nhans-path:size") : localStorage.setItem("nhans-path:size", steps[i]); } catch {}
     show(i);
   };
   if (down) down.onclick = () => step(-1);

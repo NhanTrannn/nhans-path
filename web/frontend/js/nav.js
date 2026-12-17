@@ -88,7 +88,7 @@ function renderTopBar() {
 // Both are kept in localStorage and applied before the first paint by index.html; the width is in rem so it follows the text size.
 export function initSidebar() {
   const root = document.documentElement, grip = $("#sideGrip");
-  const save = (k, v) => { try { v ? localStorage.setItem("bosch-lab:" + k, v) : localStorage.removeItem("bosch-lab:" + k); } catch {} };
+  const save = (k, v) => { try { v ? localStorage.setItem("nhans-path:" + k, v) : localStorage.removeItem("nhans-path:" + k); } catch {} };
   $("#sideToggle").onclick = () => {
     if (root.dataset.side === "off") delete root.dataset.side; else root.dataset.side = "off";
     save("side", root.dataset.side);

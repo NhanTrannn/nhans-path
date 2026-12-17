@@ -69,7 +69,7 @@ def parse_theory():
         theory = re.sub(r"^## Theory\n+", "", theory.strip(), count=1)
         topic_id = folder + "/" + re.sub(r"^\d+-", "", path.stem)  # the NN- prefix only sets the order
         topics.append({"id": topic_id, "title": m.group(1).strip() if m else path.stem,
-                       "group": GROUP_OF.get(folder, OTHER_GROUP), "path": str(path.relative_to(ROOT)),
+                       "group": GROUP_OF.get(folder, OTHER_GROUP), "path": path.relative_to(ROOT).as_posix(),
                        "tags": split_tags(front.get("tags", "")),
                        "theory": theory, "questions": parse_quiz(topic_id, quiz)})
     return topics
