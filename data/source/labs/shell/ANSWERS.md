@@ -19,7 +19,7 @@ stat -c '%a %A %U' run.sh    # 754 -rwxr-xr-- user
 Show the current `umask`. With `umask 022`, what permissions does a new file created by `touch` get, and a new directory created by `mkdir`?
 
 ```sh
-umask            # normal Ubuntu user: 0002; root: 0022
+umask            # normal Ubuntu user: 0002 (often 0022 under WSL); root: 0022
 umask 022
 touch f; mkdir d
 ls -ld f d       # -rw-r--r-- f  (644)   drwxr-xr-x d  (755)

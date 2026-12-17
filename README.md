@@ -21,7 +21,26 @@ bosch-lab/
 A lab is named `<dir>/<lab>` everywhere (`make run T=…`, `build/…`, the web UI): for example
 `linux-process/01_fork_count` = `data/source/labs/linux-process/01_fork_count.c` → `build/linux-process/01_fork_count`.
 
-## Setup (Ubuntu)
+## Setup
+Everything runs on Linux (fork, signals, POSIX IPC, a pty for the web terminal). On Windows, use **WSL2**: Ubuntu
+inside Windows, with no VM to start by hand.
+
+**Windows (WSL2)**
+1. PowerShell as administrator: `wsl --install -d Ubuntu`, reboot, then open **Ubuntu** from the Start menu and create a user.
+2. In the Ubuntu terminal:
+   ```sh
+   sudo apt update && sudo apt install build-essential gdb strace ltrace valgrind git
+   git clone https://github.com/NhanTrannn/bosch-lab.git ~/bosch-lab
+   cd ~/bosch-lab && code .
+   ```
+3. VS Code (installed on Windows): add the **WSL** extension, then the **C/C++** extension (it installs "in WSL"). `code .`
+   opens the repo inside WSL, so the VS Code terminal (Ctrl+`) is an Ubuntu bash.
+
+- Keep the repo in the WSL file system (`~/bosch-lab`), not under `/mnt/c/...`: builds there are much slower.
+- `make web`, then open http://localhost:8000 in the Windows browser (WSL2 forwards localhost).
+- Every lab runs under WSL2 except `kernel-module` (no headers for Microsoft's kernel; see its README).
+
+**Ubuntu (native)**
 ```sh
 sudo apt install build-essential gdb strace ltrace valgrind
 ```
