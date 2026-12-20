@@ -15,7 +15,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web" / "backend"))
 from config import ROOT  # noqa: E402
 from labs import discover  # noqa: E402
-from theory import QID, parse_quiz, topic_files  # noqa: E402
+from theory import QID, outline_levels, parse_quiz, topic_files  # noqa: E402
 
 
 def quiz_headings(path):
@@ -31,18 +31,19 @@ def quiz_headings(path):
     return out
 
 
-MAX_POINTS = 9  # a "### " part with more top-level points than this (and no "#### ") should be split
+MAX_POINTS = 9  # a part with more top-level points than this (and no sections) should be split
 
 
 def outline_problems(text):
     """Theory outline rules (data/README.md): numbers are added by the web UI, headings are not empty,
-    long parts are split into "#### " sections. Yields (line number, message, is_error)."""
-    lines, fence = text.split("\n"), False
-    part, points, has_sections = None, 0, False
+    long parts are split into sections. Yields (line number, message, is_error)."""
+    # Here "### " is a part and "#### " a section, whichever way the file is written (see outline_levels)
+    lines, fence = outline_levels(re.split(r"\n## Quiz", text, maxsplit=1)[0]).split("\n"), False
+    part, points, has_sections, titles = None, 0, False, 0
 
     def end_part():
         if part and points > MAX_POINTS and not has_sections:
-            return [(part[0], f"part '{part[1][:40]}' has {points} points: split it into '#### ' sections", False)]
+            return [(part[0], f"part '{part[1][:40]}' has {points} points: split it into sections (headings one level deeper)", False)]
         return []
 
     for i, line in enumerate(lines, 1):
@@ -50,8 +51,10 @@ def outline_problems(text):
             fence = not fence
         if fence:
             continue
-        if line.startswith("## Quiz"):
-            break
+        if line.startswith("# "):
+            titles += 1
+            if titles > 1:
+                yield i, f"second '# ' title ('{line[2:22]}'): use '## ' for the parts of the topic", False
         m = re.match(r"(#{3,6})\s*(.*)", line)
         if m and line.startswith("#"):
             title = m.group(2).strip()
@@ -64,6 +67,8 @@ def outline_problems(text):
                 part, points, has_sections = (i, title), 0, False
             elif len(m.group(1)) == 4:
                 has_sections = True
+                if not part:
+                    yield i, f"section '{title[:40]}' comes before the first part: it is missing from the sidebar", False
         elif part and re.match(r"[-*] ", line):
             points += 1
     yield from end_part()

@@ -78,6 +78,11 @@ for (const l of core.LABS) await step("lab " + l.id, () => { lab.go(l.id); if (c
 await step("lab nav filters", () => { for (const f of ["todo", "wrong", "all"]) { core.set({ filter: f }); nav.renderNav(); } });
 await step("theory index", () => { theory.showTheoryIndex(); if (core.mode !== "theory") throw new Error(core.mode); });
 for (const t of core.TOPICS) await step("theory " + t.id, () => { theory.showTopic(t.id); if (core.currentTopic?.id !== t.id) throw new Error("topic"); });
+await step("live update: redraw the topic and the lab on screen", () => {
+  theory.showTopic(core.TOPICS[0].id); theory.refreshTopic();
+  lab.go(core.LABS[0].id); core.set({ LABS: core.LABS.map(l => ({ ...l, title: l.title + " (edited)" })) }); lab.refreshLab();
+  if (!core.current.title.endsWith("(edited)")) throw new Error("old lab still on screen");
+});
 await step("quiz setup", () => { quiz.showQuiz(); if (core.mode !== "quiz") throw new Error(core.mode); });
 const text = n => n.text ?? (n.children || []).map(text).join("");
 const buttons = (n, out = []) => { if (n.tagName === "BUTTON") out.push(n); for (const c of n.children || []) if (c.children) buttons(c, out); return out; };

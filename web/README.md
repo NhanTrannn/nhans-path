@@ -22,9 +22,10 @@ web/
     ├── css/style.css        styles: design tokens (light/dark) and the size scale at the top, then one section per screen
     └── js/
         ├── core.js          h(), api(), progress storage (localStorage), migrations, shared state + set({...}), theme, text size
-        ├── render.js        code highlighting, markdown
+        ├── render.js        code highlighting, markdown (markdown-it + formulas, flow blocks, image widths)
+        ├── live.js          updates the open page when a file changes (polls /api/version)
         ├── terminal.js      in-browser terminal of a lab (output, stdin, Ctrl keys, kill, ps)
-        ├── nav.js           top bar (mode tabs, Resume, exam chip), sidebar (lab / theory tree / quiz lists, hide / resize), icons
+        ├── nav.js           top bar (mode tabs, Resume, exam chip), sidebar (lab / theory tree / quiz lists with foldable groups, hide / resize), icons
         ├── home.js          Overview page (continue, needs review, progress tables, exam date)
         ├── lab.js           lab page + prediction/output diff
         ├── labindex.js      lab topics (LAB_TOPIC_DEFS), lab index and topic pages
@@ -36,8 +37,15 @@ web/
 
 **Content** lives outside `web/`, in `data/source/` (see `data/README.md`). The backend keeps a SQLite copy in
 `data/nhans-path.db`: on every API call `db.ensure()` compares a hash of the source files (path, size, mtime) with the
-one stored in the database and rebuilds it if anything changed (about 0.1 s), so editing content still only needs a
-page reload. The database is a cache: delete it any time.
+one stored in the database and rebuilds it if anything changed (about 0.1 s), so nothing has
+to be rebuilt by hand. The database is a cache: delete it any time.
+
+**Live update.** While its tab is visible, the page asks `/api/version` once a second whether a file changed (`live.js`).
+Content: the data is loaded again and the page on screen is redrawn in place (on a topic, only the blocks that changed, so the
+scroll position stays). `style.css`: the stylesheet is swapped. `.js` / `index.html`: the page reloads, after the running lab
+or quiz is finished.
+
+**Libraries.** `frontend/vendor/` holds unmodified copies with their licenses: KaTeX (formulas) and markdown-it 14.3.3 (markdown).
 
 **Frontend modules.** Each file imports what it uses (`import { go } from "./lab.js"`). The shared state (`mode`,
 `LABS`, `TOPICS`, `current`, `quiz`, …) lives in `core.js`; other modules read it as live imports and change it with
@@ -55,6 +63,7 @@ every lab/topic/page, answers quizzes by clicking, uses the search page, and fai
 | GET | `/api/theory` | theory topics and quiz questions |
 | GET | `/api/search?q=…&kind=lab\|theory\|quiz&tag=…` | full-text search (every word as a prefix, ranked by bm25); matches are wrapped in `\x02…\x03` |
 | GET | `/api/tags` | `[{tag, count}]` |
+| GET | `/api/version` | `{content, media, css, code}`: a hash per kind of file, changes when one is edited |
 | GET | `/api/migrations` | `data/migrations/*.json`: old id → new id, applied once to the saved progress |
 | POST | `/api/runs` | `{id}`: build & run a lab (the shell lab opens bash) |
 | GET | `/api/runs/<run>?from=N` | output from chunk N, state, PID |

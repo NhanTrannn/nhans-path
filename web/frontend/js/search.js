@@ -7,7 +7,7 @@ import { startQuiz } from "./quiz.js";
 
 const KINDS = { "": "All", lab: "Labs", theory: "Theory", quiz: "Quiz" };
 const KIND_LABEL = { lab: "Lab", theory: "Theory", quiz: "Quiz" };
-let kind = "", tag = "", tags = null, seq = 0;
+let kind = "", tag = "", tags = null, tagsFor = null, seq = 0;
 
 // Server text marks matches with \x02 … \x03: escape everything else, then turn the marks into <mark>
 const marked = s => esc(s).replace(/\x02/g, "<mark>").replace(/\x03/g, "</mark>");
@@ -46,7 +46,7 @@ export async function showSearch(q = "") {
   renderNav();
   const box = $("#searchBox");
   if (box && box !== document.activeElement && box.value !== q) box.value = q;
-  if (!tags) tags = (await api("/api/tags").catch(() => ({}))).tags || [];
+  if (!tags || tagsFor !== TOPICS) { tagsFor = TOPICS; tags = (await api("/api/tags").catch(() => ({}))).tags || []; }
   const mine = ++seq;
   const qs = new URLSearchParams({ q, ...(kind && { kind }), ...(tag && { tag }) });
   const results = q.trim() ? (await api("/api/search?" + qs).catch(() => ({}))).results || [] : [];

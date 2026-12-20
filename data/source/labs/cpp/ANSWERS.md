@@ -439,7 +439,7 @@ Fact<5>::v = 120
 
 ### 17_types_conversion — Variables, fundamental types, integer division and conversions
 
-**Question:** 7/2, 7%2, -7/2, -7%2? What is avg = (1+2+4)/3? What does 'A'+1 print? unsigned 0 minus 1? 10/3*3 and 10*3/3?
+**Question:** 7/2, 7%2, -7/2, -7%2? What is avg = (1+2+4)/3? What does 'A'+1 print? unsigned 0 minus 1? 10/3 * 3 and 10 * 3/3?
 
 **Expected output:**
 

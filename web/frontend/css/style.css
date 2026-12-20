@@ -120,6 +120,19 @@ aside header { padding: 1.4rem 1.8rem 1.2rem; position: sticky; top: 0; backgrou
 .filters button.on { background: var(--side-on); color: var(--side-text); border-color: var(--side-muted); font-weight: 600; }
 .group { padding: 1.4rem 0 .4rem; }
 .group h2 { font: 600 1.15rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--side-muted); margin: 0; padding: .4rem 1.8rem .6rem; display: flex; align-items: center; gap: .8rem; }
+/* a group heading that folds its rows (groupHead in nav.js) */
+.group h2:has(.fold) { padding: 0; }
+.fold { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .4rem 1.4rem .6rem 1.8rem; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
+.fold:hover:not(:disabled) { color: var(--side-text); background: var(--side-2); }
+.fold .nm { flex: 1; min-width: 0; }
+.fold .cnt { display: none; font-weight: 400; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.fold .car { font-size: 1.3rem; line-height: 1; transition: transform .15s; }
+.fold[aria-expanded="true"] .car { transform: rotate(180deg); }
+.fold[aria-expanded="false"] .cnt { display: block; }
+.fold[aria-expanded="false"] .more { display: none; }
+.group:has(> h2 > .fold[aria-expanded="false"]) { padding-bottom: 0; }
+.group:has(> h2 > .fold[aria-expanded="false"]) > :not(h2) { display: none; }
+.filters .fold-all { margin-left: auto; }
 .sw { width: .8rem; height: .8rem; border-radius: 1px; flex: none; background: hsl(var(--h, 215) 28% 50%); }
 .item { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.8rem .7rem 1.5rem; cursor: pointer; font-size: 1.5rem; line-height: 1.45; border-left: 3px solid transparent; color: var(--side-text); }
 .item:hover { background: var(--side-2); }
@@ -237,9 +250,12 @@ table.data tr.go:focus-visible { outline: none; }
 .verdict { font-weight: 700; } .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); }
 
 /* ---------- markdown (answers, theory, quiz explanations); tables are ruled like a printed paper */
-.md h2 { font-size: 2rem; margin: 2.4rem 0 .8rem; } .md h3, .md h4 { margin: 2.2rem 0 .8rem; font-size: 1.6rem; }
+.md :is(h2, h3, h4, h5, h6) { font-family: var(--serif); font-weight: 600; line-height: 1.35; margin: 2.2rem 0 .8rem; }
+.md h2 { font-size: 2.3rem; } .md h3 { font-size: 2rem; } .md h4 { font-size: 1.75rem; } .md h5 { font-size: 1.6rem; } .md h6 { font-size: 1.5rem; color: var(--muted); }
 .md p { margin: .7rem 0; } .md ul, .md ol { margin: .7rem 0; padding-left: 2.2rem; } .md li { margin: .3rem 0; }
 .md li::marker { color: var(--muted); }
+.md li.task { list-style: none; } .md li.task input { margin: 0 .8rem 0 -2.2rem; width: 1.4rem; height: 1.4rem; vertical-align: -.15rem; accent-color: var(--accent); }
+.md hr { margin: 2.4rem 0; border: 0; border-top: 1px solid var(--line); }
 .md pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.4rem; overflow-x: auto; line-height: 1.55; }
 .md :not(pre) > code { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 3px; padding: 0 .4rem; font-size: 1.25rem; }
 .md blockquote { margin: 1.2rem 0; padding: .6rem 1.4rem; border-left: 3px solid var(--line); background: var(--panel-2); }
@@ -280,7 +296,7 @@ table.data tr.go:focus-visible { outline: none; }
 .syl-secs a + a::before { content: "·"; display: inline-block; margin: 0 .8rem; color: var(--line); }
 
 /* ---------- theory page: a reading column. Outline ### part (I) → #### section (1) → points (1 / a / i);
-   the numbers are added by numberOutline in theory.js */
+   the numbers are added by numberOutline in theory.js. (Files written # / ## / ### arrive one level down: outline_levels in theory.py) */
 .page.theory { max-width: 94rem; }
 .topic-head { margin-bottom: 2rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: .8rem; }
 .topic-head .crumbs { font-size: 1.3rem; color: var(--muted); }
@@ -292,12 +308,15 @@ table.data tr.go:focus-visible { outline: none; }
 .theory .card > .bd { padding: 3rem 4.6rem 3.8rem; }
 .theory .md { font-family: var(--serif); font-size: 1.7rem; line-height: 1.65; }
 .theory .md :not(pre) > code { font-size: .78em; }
+.theory .md .katex { font-size: 1.1em; }
 .theory .md .tbl-wrap { margin: 1.2rem 0 1.6rem; font-family: var(--sans); }
 .theory .md h4 { font: 600 2.3rem/1.3 var(--serif); margin: 4.6rem 0 1.4rem; padding-top: 3rem; border-top: 1px solid var(--line); scroll-margin-top: 1.8rem; }
 .theory .md h4:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .theory .md h4 .num { margin-right: 1rem; color: var(--accent); }
 .theory .md h5 { font: 600 1.85rem/1.35 var(--serif); margin: 2.8rem 0 .8rem; scroll-margin-top: 1.8rem; }
 .theory .md h5 .num { margin-right: .8rem; color: var(--muted); }
+.theory .md h2 { font-size: 2.6rem; }
+.theory .md h6 { font-size: 1.7rem; }
 .theory .md :is(h4, h5) .num::after { content: "."; }
 .theory .md h4 + h5 { margin-top: 1rem; }
 .theory .md :is(ul, ol).lv-num { list-style-type: decimal; }

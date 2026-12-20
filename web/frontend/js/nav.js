@@ -110,19 +110,61 @@ export function initSidebar() {
   grip.addEventListener("dblclick", () => { root.style.removeProperty("--side-w"); save("side-w", null); });
 }
 
-// Theory sidebar, like a tutorial site: group → topic (▾ opens its "### " sections) → "#### " parts of the section being read
+// Groups folded in the sidebar, kept in localStorage: "C" in the theory tab, "lab:C" and "quiz:C" in the others
+const GROUPS_KEY = "nhans-path:closed-groups";
+const closedGroups = new Set((() => { try { return JSON.parse(localStorage.getItem(GROUPS_KEY)) || []; } catch { return []; } })());
+export function foldGroup(key, closed) {
+  closed ? closedGroups.add(key) : closedGroups.delete(key);
+  try { localStorage.setItem(GROUPS_KEY, JSON.stringify([...closedGroups])); } catch {}
+}
+// Heading of a group: click to fold / unfold it (style.css hides its rows).
+// done/total is shown while it is folded, more while it is open
+function groupHead(key, name, done, total, countTitle, more) {
+  const btn = h("button", { class: "fold", title: "Fold / unfold this group", "aria-expanded": String(!closedGroups.has(key)), onclick: () => {
+    const closed = !closedGroups.has(key);
+    foldGroup(key, closed);
+    btn.setAttribute("aria-expanded", String(!closed));
+    foldAllLabel();
+  } }, h("span", { class: "sw" }), h("span", { class: "nm" }, name, more ? h("span", { class: "more" }, ` · ${more}`) : null),
+    total ? h("span", { class: "cnt", title: countTitle }, `${done}/${total}`) : null, h("span", { class: "car" }, "▾"));
+  return h("h2", {}, btn);
+}
+// Labs and quiz: an arrow next to the filters folds every group or, once they are all folded, opens them
+let foldAllLabel = () => {};
+function foldAllButton(keys) {
+  const btn = h("button", { class: "small fold-all", onclick: () => {
+    const close = !keys.every(k => closedGroups.has(k));
+    for (const k of keys) foldGroup(k, close);
+    renderNav();
+  } });
+  foldAllLabel = () => {
+    const closed = keys.every(k => closedGroups.has(k));
+    btn.textContent = closed ? "▾" : "▴";
+    btn.title = closed ? "Expand all groups" : "Collapse all groups";
+    btn.setAttribute("aria-label", btn.title);
+  };
+  foldAllLabel();
+  return btn;
+}
+
+// Theory sidebar, like a tutorial site: group (click its name to fold it) → topic (▾ opens its "### " sections) → "#### " parts of the section being read
 export const openTopics = new Set();
 function renderTheoryNav() {
   const nRead = TOPICS.filter(isRead).length;
   $("#bar").style.width = (TOPICS.length ? 100 * nRead / TOPICS.length : 0) + "%";
   $("#stats").textContent = TOPICS.length ? `${nRead}/${TOPICS.length} topics read` : "Theory not loaded";
-  const all = (open) => { for (const t of TOPICS) open ? openTopics.add(t.id) : openTopics.delete(t.id); renderNav(); };
+  const all = open => {
+    for (const t of TOPICS) open ? openTopics.add(t.id) : openTopics.delete(t.id);
+    for (const g of topicGroups()) foldGroup(g.name, !open);
+    renderNav();
+  };
   $("#filters").replaceChildren(
     h("button", { class: "small", onclick: () => all(true) }, "Expand all"),
     h("button", { class: "small", onclick: () => all(false) }, "Collapse all"));
   const nav = $("#nav");
+  foldAllLabel = () => {};   // this tab has its own two buttons above
   nav.replaceChildren(...topicGroups().map(g => h("div", { class: "group tree", style: hueStyle(topicHue(g.topics[0])) },
-    h("h2", {}, h("span", { class: "sw" }), g.name),
+    groupHead(g.name, g.name, g.topics.filter(isRead).length, g.topics.length, "topics read"),
     g.topics.map(t => {
       const secs = outline(t), here = mode === "theory" && currentTopic?.id === t.id;
       // Sections of another topic open it first; on the topic on screen they only scroll
@@ -155,8 +197,10 @@ function renderTopicNav() {
     h("button", { class: "small" + (quizFilter === k ? " on" : ""), onclick: () => { quizFilter = k; renderNav(); } }, v)));
   const keep = t => { const st = qStats(t.questions); return quizFilter === "all" || (quizFilter === "todo" ? st.done < st.total : st.wrong > 0); };
   const groups = topicGroups().map(g => ({ ...g, shown: g.topics.filter(keep) })).filter(g => g.shown.length);
+  if (groups.length) $("#filters").append(foldAllButton(groups.map(g => "quiz:" + g.name)));
+  const gst = g => qStats(g.topics.flatMap(t => t.questions));
   $("#nav").replaceChildren(...groups.map(g => h("div", { class: "group", style: hueStyle(topicHue(g.topics[0])) },
-    h("h2", {}, h("span", { class: "sw" }), `${g.name} · ${g.topics.reduce((n, t) => n + t.questions.length, 0)} questions`),
+    groupHead("quiz:" + g.name, g.name, gst(g).done, gst(g).total, "questions done", `${gst(g).total} questions`),
     g.shown.map(t => {
       const st = qStats(t.questions);
       const dot = !st.done ? "" : st.wrong ? "wrong" : st.done === st.total ? "right" : "pred";
@@ -183,8 +227,12 @@ function renderLabNav() {
   };
   const topic = labTopic && labTopicById(labTopic);
   if (!topic) {
-    for (const g of labGroups())
-      nav.append(h("div", { class: "group", style: hueStyle(HUE[g.topics[0].dir] ?? 245) }, h("h2", {}, h("span", { class: "sw" }), g.name),
+    const groups = labGroups().filter(g => g.topics.some(t => t.labs.some(keep)));
+    if (groups.length) $("#filters").append(foldAllButton(groups.map(g => "lab:" + g.name)));
+    for (const g of groups) {
+      const gst = labStats(g.topics.flatMap(t => t.labs));
+      nav.append(h("div", { class: "group", style: hueStyle(HUE[g.topics[0].dir] ?? 245) },
+        groupHead("lab:" + g.name, g.name, gst.done, gst.prog, "labs graded"),
         g.topics.map(t => {
           const st = labStats(t.labs), shown = t.labs.filter(keep);
           if (!shown.length) return null;
@@ -193,6 +241,7 @@ function renderLabNav() {
             h("span", { class: "nm" }, t.title, h("small", {}, filter === "all" ? `${t.labs.length} labs · ${st.done}/${st.prog} graded` : `${shown.length} ${filter === "todo" ? "to do" : "wrong"}`),
               h("div", { class: "minibar" }, h("div", { style: `width:${st.prog ? 100 * st.done / st.prog : 0}%` }))));
         })));
+    }
   } else {
     nav.append(h("div", { class: "item", onclick: showLabIndex }, h("span", { class: "nm" }, "← All lab topics")));
     nav.append(h("div", { class: "group", style: hueStyle(HUE[topic.dir] ?? 245) },

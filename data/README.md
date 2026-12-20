@@ -14,7 +14,7 @@ Markdown and C/C++ files are the source of truth: easy to edit in VS Code, revie
 Anything generated from them (binaries in `build/`, the database `nhans-path.db`) can be deleted and rebuilt.
 The web server rebuilds the database by itself whenever a source file changes; `make db` does it by hand.
 
-After editing, run `make check` (or reload the web UI — it rereads the files on every request).
+After editing, run `make check`. An open web UI shows the edit by itself about a second after you save.
 
 ## Labs: `source/labs/<dir>/`
 
@@ -74,10 +74,11 @@ tags: [linux, threads, mutex]
 
 # Topic title
 
-## Theory
+## Part
+… any markdown: tables, code blocks …
 
 ### Section
-… any markdown: tables, code blocks …
+…
 
 ## Quiz
 
@@ -98,26 +99,37 @@ mean renumbering everything by hand):
 
 | You write | Shown as | Use it for |
 | --- | --- | --- |
-| `### Title` | **I.** II. III. | a part of the topic |
-| `#### Title` | **1.** 2. 3. (restarts in every part) | a section, when a part is long |
-| `- point` right under a `###` | 1. 2. 3. | the points of a short part |
-| `- point` under a `####` | a. b. c. | the points of a section |
+| `## Title` | **I.** II. III. | a part of the topic |
+| `### Title` | **1.** 2. 3. (restarts in every part) | a section, when a part is long |
+| `- point` right under a `##` | 1. 2. 3. | the points of a short part |
+| `- point` under a `###` | a. b. c. | the points of a section |
 | `  - sub-point` (indented 2 spaces) | one level deeper: 1 → a → i | details of a point |
 
 ```markdown
-### Threads                         →  I. Threads
-#### Creating threads               →    1. Creating threads
+## Threads                          →  I. Threads
+### Creating threads                →    1. Creating threads
 - pthread_create(...)               →       a. pthread_create(...)
   - returns 0 or an error code      →          i. returns 0 or an error code
 - pthread_join(...)                 →       b. pthread_join(...)
-#### Cancellation                   →    2. Cancellation
+### Cancellation                    →    2. Cancellation
 ```
+
+`#` is the title of the topic: use it once. Deeper headings (`####`, `#####`) work but are not numbered or listed.
+
+**Older files** have a `## Theory` line after the title and use one `#` more: `###` for a part, `####` for a section. Both
+forms give the same page; keep to one of them inside a file (a `## ` heading other than `## Theory` selects the new form).
 
 - Start each point with the **key term in bold**, then the explanation: `- **Detached thread**: cleans up by itself…`.
 - Tables and code blocks can go anywhere; they are not numbered.
+- All of standard markdown works, as in VS Code's preview (same parser): `*italic*`, `**bold**`, `~~struck~~`, `- [ ]` task lists,
+  nested lists and quotes, `---` rules, tables with alignment (`:-:`, `--:`), links, and formulas `$x^2$` / `$$…$$`. Differences:
+  a line break in a paragraph is kept, and the only HTML tags are `<br> <u> <sub> <sup> <kbd> <mark>` (others show as text).
+  To show a special character as it is, write `\*`, `\$`, or `\|` inside a table.
 - Images: put the file in an `images/` folder next to the markdown file and write `![caption](images/name.png)`
   (png, jpg, gif, webp or svg). The path is relative to the markdown file, so VS Code's preview shows it too.
   Avoid spaces in file names (or write them as `%20`). `make check` warns when an image file is missing.
+  To set the width, end the caption with `|400` (pixels) or `|60%` (share of the text width): `![caption|400](images/name.png)`.
+  Only the web UI applies it; VS Code's preview shows the original size. Inside a table write `\|400`.
 - Step diagrams: a code block named `flow`, one step per line, becomes numbered boxes joined by arrows:
   ````markdown
   ```flow
@@ -127,9 +139,9 @@ mean renumbering everything by hand):
   Monitor and maintain the model
   ```
   ````
-- More than about 9 points in one `###` part → split it into `####` sections (`make check` warns).
-- The sidebar of the Theory tab lists each topic's `###` parts (and the theory index shows them under each topic);
-  the part being read also shows its `####` sections.
+- More than about 9 points in one part (`##`) → split it into sections (`###`) (`make check` warns).
+- The sidebar of the Theory tab lists each topic's parts (`##`) (and the theory index shows them under each topic);
+  the part being read also shows its sections (`###`).
 - VS Code's preview (Ctrl+Shift+V) shows plain bullets; the numbers only appear in the web UI.
 
 ### Other rules

@@ -49,6 +49,23 @@ def front_matter(text):
     return meta, text[m.end():]
 
 
+def outline_levels(text):
+    """A topic can be written "# title, ## part, ### section" or, under a "## Theory" line, "### part, #### section".
+    Returns the second form, the only one the rest of the code knows: every heading below the title goes one level
+    down when there is a "## " heading other than "## Theory". Line numbers do not change."""
+    lines, heads, fence = text.split("\n"), [], False
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            fence = not fence
+        elif not fence and re.match(r"#{2,6} ", line) and not re.match(r"## Theory\s*$", line):
+            heads.append(i)
+    if any(lines[i].startswith("## ") for i in heads):
+        for i in heads:
+            if not lines[i].startswith("######"):
+                lines[i] = "#" + lines[i]
+    return "\n".join(lines)
+
+
 def topic_files():
     """(group folder, path) in display order: groups as in THEORY_GROUPS, then files by name; private/ last."""
     order = [folder for folder, _ in THEORY_GROUPS]
@@ -64,7 +81,7 @@ def parse_theory():
         front, text = front_matter(text)
         m = re.search(r"^# (.+)$", text, re.M)
         parts = re.split(r"\n## Quiz[^\n]*", text, maxsplit=1)
-        theory, quiz = parts[0], parts[1] if len(parts) > 1 else ""
+        theory, quiz = outline_levels(parts[0]), parts[1] if len(parts) > 1 else ""
         theory = re.sub(r"^# .+\n+", "", theory, count=1)
         theory = re.sub(r"^## Theory\n+", "", theory.strip(), count=1)
         topic_id = folder + "/" + re.sub(r"^\d+-", "", path.stem)  # the NN- prefix only sets the order

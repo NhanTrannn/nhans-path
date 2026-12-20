@@ -83,7 +83,9 @@ test-web:
 clean:
 	rm -rf build
 
+# make web PORT=8001 to use another port
+PORT = 8000
 web:
-	python3 web/backend/server.py
+	python3 web/backend/server.py --port $(PORT)
 
 .PHONY: all run check ids db test-web clean web

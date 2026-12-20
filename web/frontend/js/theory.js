@@ -1,7 +1,7 @@
 // Theory: the index (a syllabus of every topic and its sections) and the page of one topic.
-import { $, h, mediaBase, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
+import { $, currentTopic, h, mediaBase, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { md } from "./render.js";
-import { hueStyle, openTopics, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
+import { foldGroup, hueStyle, openTopics, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { startQuiz } from "./quiz.js";
 
 // ---------- theory
@@ -133,11 +133,46 @@ export function showTopic(id, sec) {
   saveStore();
   setHash("theory/" + t.id);
   openTopics.add(t.id);
+  foldGroup(t.group || "Other", false);   // the topic being read is visible in the sidebar
   renderNav();
+  const main = $("#main");
+  main.replaceChildren(topicPage(t));
+  main.scrollTop = 0;
+  main.onscroll = spy;
+  if (sec != null) scrollToSection(String(sec), false);
+  spy();
+}
+
+// The topic on screen was edited (live.js): replace only the blocks that changed, so that the text being read stays where
+// it is and the images do not load again
+export function refreshTopic() {
+  const t = TOPICS.find(x => x.id === currentTopic?.id);
+  if (!t) return showTheoryIndex();
+  set({ currentTopic: t });
+  renderNav();
+  const main = $("#main"), old = main.querySelector(".page.theory .bd"), page = topicPage(t), body = page.querySelector(".bd");
+  if (!old || !body) return main.replaceChildren(page);
+  const y = el => el.getBoundingClientRect().top, top = main.scrollTop, edge = y(main);
+  const first = [...old.children].find(el => el.getBoundingClientRect().bottom > edge), was = first && y(first);
+  const a = [...old.children], b = [...body.children], same = (p, q) => p && q && p.outerHTML === q.outerHTML;
+  let i = 0, j = 0;
+  while (same(a[i], b[i])) i++;
+  while (j < Math.min(a.length, b.length) - i && same(a[a.length - 1 - j], b[b.length - 1 - j])) j++;
+  const after = a[a.length - j] ?? null;
+  for (const el of a.slice(i, a.length - j)) el.remove();
+  for (const el of b.slice(i, b.length - j)) old.insertBefore(el, after);
+  body.replaceWith(old);
+  main.replaceChildren(page);
+  main.scrollTop = top;
+  if (first?.isConnected) main.scrollTop += y(first) - was;   // the edit was above the first block on screen
+  spy();
+}
+
+function topicPage(t) {
   const st = qStats(t.questions), idx = TOPICS.indexOf(t), prev = TOPICS[idx - 1], next = TOPICS[idx + 1];
   const body = h("div", { class: "bd md", html: md(t.theory, mediaBase(t)) });
   numberOutline(body);
-  $("#main").replaceChildren(h("div", { class: "page theory" },
+  return h("div", { class: "page theory" },
     h("div", { class: "topic-head" },
       h("div", { class: "crumbs" },
         h("a", { href: "#theory", onclick: e => { e.preventDefault(); showTheoryIndex(); } }, "Theory"), " › ",
@@ -157,10 +192,5 @@ export function showTopic(id, sec) {
     h("div", { class: "row", style: "margin-top:16px" },
       h("button", { disabled: !prev, onclick: () => showTopic(prev.id) }, "← " + (prev?.title ?? "Previous topic")),
       h("button", { disabled: !next, onclick: () => showTopic(next.id) }, (next?.title ?? "Next topic") + " →"),
-      t.questions.length ? h("button", { class: "primary", style: "margin-left:auto", onclick: () => quizTopic(t) }, "Quiz this topic") : null)));
-  const main = $("#main");
-  main.scrollTop = 0;
-  main.onscroll = spy;
-  if (sec != null) scrollToSection(String(sec), false);
-  spy();
+      t.questions.length ? h("button", { class: "primary", style: "margin-left:auto", onclick: () => quizTopic(t) }, "Quiz this topic") : null));
 }

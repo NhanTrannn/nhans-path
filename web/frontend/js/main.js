@@ -3,6 +3,7 @@ import { $, api, applyMigrations, current, esc, LABS, set, TOPICS } from "./core
 import { showHome } from "./home.js";
 import { go } from "./lab.js";
 import { showLabIndex, showLabTopic } from "./labindex.js";
+import { initLive } from "./live.js";
 import { initSidebar } from "./nav.js";
 import { showTheoryIndex, showTopic } from "./theory.js";
 import { showQuiz } from "./quiz.js";
@@ -10,12 +11,14 @@ import { initSearchBox, showSearch } from "./search.js";
 
 // ---------- startup
 (async () => {
+  const version = await api("/api/version").catch(() => null);   // before the data, so that no edit is missed
   const [d, th, migs] = await Promise.all([api("/api/labs"), api("/api/theory"), api("/api/migrations").catch(() => ({}))]);
   applyMigrations(migs);
   initSearchBox();
   initSidebar();
   set({ ROOT: d.root, LABS: d.labs, CAN_RUN: d.can_run !== false, TOPICS: th.topics || [] });
   route();
+  initLive(version, route);
 })().catch(e => { $("#main").innerHTML = `<div class="empty">Cannot reach the server: ${esc(e.message)}</div>`; });
 function route() {
   const hsh = decodeURIComponent(location.hash.slice(1));

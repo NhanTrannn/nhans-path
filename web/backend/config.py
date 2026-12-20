@@ -31,6 +31,8 @@ THEORY_GROUPS = [
     ("build-kernel", "Build, debug & kernel"),
     ("design-patterns", "Design patterns"),
     ("tricky", "Tricky questions"),
+    ("aws-mla-c02", "AWS MLA C02"),
+    ("mathematics", "Mathematics")
 ]
 OTHER_GROUP = "Personal notes"
 SHELL_ARGV = ["bash", "--norc", "--noprofile", "--noediting", "-i"]

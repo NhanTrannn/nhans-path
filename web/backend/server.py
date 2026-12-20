@@ -8,6 +8,7 @@ Serves the frontend (web/frontend) and a JSON API:
   GET  /api/theory               theory + quiz questions
   GET  /api/search?q=…           full-text search (&kind=lab|theory|quiz, &tag=…)
   GET  /api/tags                 tags with their counts
+  GET  /api/version              changes when a file changes: the page polls it to update itself (live.js)
   GET  /api/migrations           old id -> new id maps, applied once to the progress saved in the browser
   POST /api/runs                 build & run a lab ({id}; the shell lab opens bash)
   GET  /api/runs/<id>?from=N     output starting at chunk N
@@ -15,6 +16,7 @@ Serves the frontend (web/frontend) and a JSON API:
 Listens on 127.0.0.1 only and checks Host/Origin, because running the shell lab opens bash.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -30,10 +32,20 @@ from labs import find_lab
 from runner import CAN_RUN, KEYS, RUNS, RUNS_LOCK, SIGNALS, gc_runs, kill_all_runs, start_run
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
-                ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
+                ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+                ".woff2": "font/woff2"}
 # Images that theory/quiz markdown links to, served from data/source under /media/
 MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
                ".webp": "image/webp", ".svg": "image/svg+xml"}
+
+
+def version():
+    """What the page needs to notice an edit: one short hash per kind of file (content includes the images)."""
+    def stamp(folder, *suffixes):
+        files = sorted(f for f in folder.rglob("*") if f.suffix.lower() in suffixes)
+        return hashlib.sha1(repr([(str(f), f.stat().st_size, f.stat().st_mtime_ns) for f in files]).encode()).hexdigest()[:12]
+    return {"content": db.signature()[:12], "media": stamp(SOURCE, *MEDIA_TYPES),
+            "css": stamp(FRONTEND / "css", ".css"), "code": stamp(FRONTEND, ".js", ".html")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -63,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"error": "forbidden"}, 403)
         url = urlparse(self.path)
         q = parse_qs(url.query)
-        if url.path == "/" or url.path.startswith(("/css/", "/js/")):
+        if url.path == "/" or url.path.startswith(("/css/", "/js/", "/vendor/")):
             return self.static(url.path)
         if url.path.startswith("/media/"):
             return self.media(unquote(url.path[len("/media/"):]))
@@ -79,6 +91,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"results": db.search(arg("q"), kind=arg("kind"), tag=arg("tag"))})
         if url.path == "/api/tags":
             return self.reply({"tags": db.all_tags()})
+        if url.path == "/api/version":
+            try:
+                return self.reply(version())
+            except OSError:  # a file disappeared while being listed (git checkout, rename): the page asks again
+                return self.reply({"error": "files are changing"}, 503)
         if url.path == "/api/migrations":
             return self.reply({p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(MIGRATIONS_DIR.glob("*.json"))})
         m = re.fullmatch(r"/api/runs/(\w+)", url.path)
@@ -94,6 +111,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", MEDIA_TYPES[f.suffix.lower()])
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 

@@ -1,7 +1,7 @@
 /*
  * Lab: Variables, fundamental types, integer division and conversions
  * Topic: C++ basics (Udemy sections 6, 8)
- * Predict before running: 7/2, 7%2, -7/2, -7%2? What is avg = (1+2+4)/3? What does 'A'+1 print? unsigned 0 minus 1? 10/3*3 and 10*3/3?
+ * Predict before running: 7/2, 7%2, -7/2, -7%2? What is avg = (1+2+4)/3? What does 'A'+1 print? unsigned 0 minus 1? 10/3 * 3 and 10 * 3/3?
  * Key idea: int / int is integer division (truncates toward zero); at least one double operand is needed for real division. Whether static_cast is applied BEFORE or AFTER the division changes the result. char is a number: 'A' + 1 becomes an int. {} (list init) blocks narrowing, = does not.
  * Try next: Uncomment int bad{3.99}; to see the narrowing error. Change avg to (1+2+4)/3.0.
  */

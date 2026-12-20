@@ -1,5 +1,7 @@
-// Syntax highlighting for C/C++/shell and a minimal markdown renderer (enough for ANSWERS.md and the theory files).
+// Syntax highlighting for C/C++/shell, and markdown: markdown-it (the parser of VS Code's preview) + what this site adds.
 import { esc } from "./core.js";
+import katex from "../vendor/katex/katex.js";
+import "../vendor/markdown-it/markdown-it.min.js";   // a plain script: it sets globalThis.markdownit
 
 // ---------- code highlighting
 const KW = new Set(("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false nullptr class public private protected virtual override final template typename namespace using new delete this operator friend explicit noexcept constexpr try catch throw std size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t pid_t ssize_t mutable static_cast dynamic_cast reinterpret_cast const_cast decltype NULL").split(" "));
@@ -26,32 +28,114 @@ export function highlight(code, lang) {
 }
 export const langOf = f => f.endsWith(".md") ? "md" : f.endsWith("Makefile") ? "make" : "c";
 
-// ---------- minimal markdown (enough for ANSWERS.md / drills.md)
-const ITEM = /^\s*([-*]|\d+\.) /;
-const indent = l => l.match(/^\s*/)[0].length;
-// One list block. Items indented deeper than the first one form a nested list inside the item above them;
-// other indented lines continue the item's text.
-function list(lines) {
-  const base = indent(lines[0]), items = [];
-  for (const l of lines) {
-    if (indent(l) <= base && ITEM.test(l)) items.push({ text: l.replace(ITEM, ""), sub: [] });
-    else if (!items.length) continue;
-    else if (ITEM.test(l) || items[items.length - 1].sub.length) items[items.length - 1].sub.push(l);
-    else items[items.length - 1].text += " " + l.trim();
+// ---------- markdown: CommonMark + tables, ~~strike~~ and bare links from markdown-it. Added here: formulas, - [ ] task
+// lists, ```flow, image widths and a few HTML tags. Any other HTML is shown as text (Box<int> must stay readable).
+const mdi = globalThis.markdownit({ html: false, linkify: true });
+mdi.linkify.set({ fuzzyLink: false, fuzzyEmail: false });   // only https://…: "main.py" or "a.sh" is a file, not a site
+
+// LaTeX, with the same delimiters as VS Code's preview: $inline$ and $$display$$. A lone $ stays text: the opening $ has
+// no space after it, the closing one no space before it and no digit after it ("$5 and $10"). A bad formula shows in red.
+const math = (tex, displayMode) => katex.renderToString(tex, { displayMode, throwOnError: false, errorColor: "var(--bad)", strict: "ignore" });
+const MATH = /\$\$([^`]+?)\$\$|\$(?![\s$])((?:\\[^`]|[^$`\\])+?)(?<!\s)\$(?![\d$])/y;
+mdi.inline.ruler.before("escape", "math", (state, silent) => {
+  if (state.src[state.pos] !== "$" || state.src[state.pos - 1] === "$") return false;
+  MATH.lastIndex = state.pos;
+  const m = MATH.exec(state.src);
+  if (!m || MATH.lastIndex > state.posMax) return false;
+  if (!silent) Object.assign(state.push("math", "", 0), { content: m[1] ?? m[2], meta: { display: m[1] !== undefined } });
+  state.pos = MATH.lastIndex;
+  return true;
+});
+// A block that starts with $$ and ends at the first line ending in $$ (no blank line inside)
+mdi.block.ruler.before("fence", "math_block", (state, start, end, silent) => {
+  const line = k => state.src.slice(state.bMarks[k] + state.tShift[k], state.eMarks[k]).trim();
+  if (!line(start).startsWith("$$")) return false;
+  let k = start;
+  while (!(line(k).endsWith("$$") && (k > start || line(k).length > 4)))
+    if (++k >= end || !line(k) || state.sCount[k] < state.blkIndent) return false;
+  if (silent) return true;
+  const tex = Array.from({ length: k - start + 1 }, (_, j) => line(start + j)).join("\n").slice(2, -2);
+  Object.assign(state.push("math", "", 0), { block: true, content: tex, meta: { display: true }, map: [start, k + 1] });
+  state.line = k + 1;
+  return true;
+}, { alt: ["paragraph", "blockquote", "list"] });
+mdi.renderer.rules.math = (tokens, i) => math(tokens[i].content, tokens[i].meta.display);
+
+// The HTML tags allowed in the text: <br> (a new line inside a table cell) and <u> <sub> <sup> <kbd> <mark> with their closing tag
+mdi.inline.ruler.before("html_inline", "tags", (state, silent) => {
+  if (state.src[state.pos] !== "<") return false;
+  const rest = state.src.slice(state.pos, state.posMax), br = /^<br\s*\/?>/i.exec(rest);
+  if (br) {
+    if (!silent) state.push("hardbreak", "br", 0);
+    state.pos += br[0].length;
+    return true;
   }
-  const t = /^\s*\d+\. /.test(lines[0]) ? "ol" : "ul";
-  return `<${t}>${items.map(x => `<li>${inline(x.text)}${x.sub.length ? list(x.sub) : ""}</li>`).join("")}</${t}>`;
-}
-export function inline(s) {
-  return s.split(/(`[^`]*`)/).map((part, i) => {
-    if (i % 2) return `<code>${esc(part.slice(1, -1))}</code>`;
-    return esc(part)
-      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-      .replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/g, "<u>$1</u>")   // <u>underline</u>: the one HTML tag allowed (text is escaped first)
-      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" title="$1" loading="lazy">')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  }).join("");
-}
+  const m = /^<(u|sub|sup|kbd|mark)>([\s\S]+?)<\/\1>/.exec(rest);
+  if (!m) return false;
+  if (!silent) {
+    const { pos, posMax } = state, from = pos + m[1].length + 2;
+    state.push("tag_open", m[1], 1);
+    Object.assign(state, { pos: from, posMax: from + m[2].length });
+    state.md.inline.tokenize(state);
+    state.push("tag_close", m[1], -1);
+    Object.assign(state, { pos, posMax });
+  }
+  state.pos += m[0].length;
+  return true;
+});
+
+// "- [ ] text" / "- [x] text" → a check box (read-only). Line breaks: a line break in the file is a line break on the page
+// (like GitHub comments), except inside a list item, where a long point may be wrapped in the file.
+mdi.core.ruler.after("inline", "site", state => {
+  let depth = 0, item = null;
+  for (const t of state.tokens) {
+    if (t.type === "list_item_open") { depth++; item = t; }
+    else if (t.type === "list_item_close") { depth--; item = null; }
+    else if (t.type === "inline") {
+      const first = t.children[0], box = item && first?.type === "text" && /^\[([ xX])\]\s+/.exec(first.content);
+      if (box) {
+        first.content = first.content.slice(box[0].length);
+        item.attrJoin("class", "task");
+        t.children.unshift(Object.assign(new state.Token("checkbox", "input", 0), { meta: { on: box[1] !== " " } }));
+      }
+      item = null;
+      if (!depth && !state.inlineMode) for (const c of t.children) if (c.type === "softbreak") c.type = "hardbreak";
+    }
+  }
+});
+mdi.renderer.rules.checkbox = (tokens, i) => `<input type="checkbox" disabled${tokens[i].meta.on ? " checked" : ""}>`;
+
+// One level down: the page title is the h2, so "# " → h2, "### " → h4 (numbered by theory.js)
+for (const k of ["heading_open", "heading_close"]) mdi.renderer.rules[k] = (tokens, i, opts, env, self) => {
+  tokens[i].tag = `h${Math.min(tokens[i].markup === "-" ? 3 : tokens[i].markup === "=" ? 2 : tokens[i].markup.length + 1, 6)}`;
+  return self.renderToken(tokens, i, opts);
+};
+mdi.renderer.rules.table_open = () => '<div class="tbl-wrap"><table>';
+mdi.renderer.rules.table_close = () => "</table></div>";
+mdi.renderer.rules.link_open = (tokens, i, opts, env, self) => {
+  tokens[i].attrSet("target", "_blank");
+  tokens[i].attrSet("rel", "noopener");
+  return self.renderToken(tokens, i, opts);
+};
+mdi.renderer.rules.fence = (tokens, i) => {
+  const body = tokens[i].content.replace(/\n$/, ""), lang = tokens[i].info.trim().split(/\s+/)[0];
+  if (lang === "flow") return flow(body.split("\n"));
+  return `<pre><code>${["c", "cpp", "sh", "bash"].includes(lang) ? highlight(body, lang === "bash" ? "sh" : lang) : esc(body)}</code></pre>`;
+};
+// ![caption|400](x.png) or ![caption|60%](x.png): width in pixels or as a share of the text width; the height follows.
+// The path is relative to the markdown file (env.base), as in VS Code's preview; the server serves it under /media/.
+let mediaVersion = "";   // changes when an image file changes, so that the browser loads it again (live.js)
+export const setMediaVersion = v => { mediaVersion = v; };
+const mediaUrl = (base, src) => base == null || /^([a-z]+:|\/)/i.test(src) ? src
+  : `/media/${encodeURI(base)}/${src}${mediaVersion && "?v=" + mediaVersion}`;
+mdi.renderer.rules.image = (tokens, i, opts, env) => {
+  const [, alt, width] = /^([\s\S]*?)(?:\|(\d+%?))?$/.exec(tokens[i].content);
+  return `<img src="${esc(mediaUrl(env.base, tokens[i].attrGet("src")))}" alt="${esc(alt)}" title="${esc(tokens[i].attrGet("title") || alt)}"${width ? ` width="${width}"` : ""} loading="lazy">`;
+};
+// Text of one line (a question, an option): no paragraph around it
+export const inline = s => mdi.renderInline(s);
+// base: folder of the markdown file inside data/source (e.g. "theory/aws"), to find its images
+export const md = (src, base) => mdi.render(src, { base });
 // ```flow block: one step per line → numbered boxes joined by arrows, laid out in "snake" order so every arrow points
 // at the next step (row 1 goes →, ↓ to row 2, row 2 goes ←…). Two layouts are computed: up to 4 columns for a wide
 // box and 2 columns for a medium one; CSS picks one with a container query (and falls back to a single column).
@@ -70,61 +154,4 @@ function flow(lines) {
       `<span class="flow-n">${k + 1}</span><span>${inline(t)}</span></div>`;
   });
   return `<div class="flow-wrap"><div class="flow" style="--cols:${wide};--cols2:${mid}">${boxes.join("")}</div></div>`;
-}
-// base: folder of the markdown file inside data/source (e.g. "theory/aws"), so that ![alt](images/x.png) is found
-// next to the file, as in VS Code's preview; the server serves those files under /media/.
-const mediaUrl = (base, src) => /^([a-z]+:|\/)/i.test(src) ? src : `/media/${encodeURI(base)}/${src}`;
-export function md(src, base) {
-  const html = mdBlocks(src);
-  return base == null ? html : html.replace(/<img src="([^"]+)"/g, (_, s) => `<img src="${mediaUrl(base, s)}"`);
-}
-function mdBlocks(src) {
-  const L = src.split("\n");
-  let html = "", i = 0;
-  const isBlock = l => /^(```|#{1,6} |\s*[-*] |\d+\. |> |\|)/.test(l);
-  while (i < L.length) {
-    const l = L[i];
-    if (l.startsWith("```")) {
-      const lang = l.slice(3).trim(), buf = [];
-      for (i++; i < L.length && !L[i].startsWith("```"); i++) buf.push(L[i]);
-      i++;
-      const body = buf.join("\n");
-      if (lang === "flow") { html += flow(buf); continue; }
-      html += `<pre><code>${["c", "cpp", "sh", "bash"].includes(lang) ? highlight(body, lang === "bash" ? "sh" : lang) : esc(body)}</code></pre>`;
-    } else if (/^#{1,6} /.test(l)) {
-      const n = Math.min(l.match(/^#+/)[0].length + 1, 6);
-      html += `<h${n}>${inline(l.replace(/^#+ /, ""))}</h${n}>`; i++;
-    } else if (ITEM.test(l)) {
-      const block = [];
-      // Blank lines between items keep the list going (a "loose" list), as long as the next line is an item of the
-      // same kind (- or 1.) or an indented continuation; otherwise the blank line ends the list.
-      const ordered = s => /^\s*\d+\. /.test(s);
-      const nextLine = j => { while (j < L.length && !L[j].trim()) j++; return L[j]; };
-      while (i < L.length) {
-        const n = !L[i].trim() && block.length ? nextLine(i) : null;
-        if (ITEM.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && block.length)) block.push(L[i++]);
-        else if (n !== null && n !== undefined && ((ITEM.test(n) && ordered(n) === ordered(block[0])) || /^\s{2,}\S/.test(n))) i++;
-        else break;
-      }
-      html += list(block);
-    } else if (l.startsWith(">")) {
-      const buf = [];
-      while (i < L.length && L[i].startsWith(">")) buf.push(L[i++].replace(/^> ?/, ""));
-      html += `<blockquote>${mdBlocks(buf.join("\n"))}</blockquote>`;
-    } else if (l.startsWith("|")) {
-      const rows = [];
-      while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
-      const cells = r => r.replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim()));
-      const body = rows.filter((r, k) => !(k === 1 && /^[|\s:-]+$/.test(r)));
-      html += '<div class="tbl-wrap"><table>' + body.map((r, k) => `<tr>${cells(r).map(c => k ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("") + "</table></div>";
-    } else if (!l.trim()) {
-      i++;
-    } else {
-      const buf = [];
-      while (i < L.length && L[i].trim() && !isBlock(L[i])) buf.push(L[i++]);
-      // A line break in the file is a line break on the page (like GitHub comments); a blank line starts a new paragraph
-      html += `<p>${buf.map(inline).join("<br>")}</p>`;
-    }
-  }
-  return html;
 }

@@ -48,6 +48,16 @@ export function go(id) {
   $("#main").scrollTop = 0;
 }
 
+// The content was edited (live.js): draw the lab again at the same place; a running program keeps running
+export function refreshLab() {
+  const lab = LABS.find(l => l.id === current.id), main = $("#main"), top = main.scrollTop;
+  if (!lab) return go(LABS[0].id);
+  const changed = JSON.stringify(lab) !== JSON.stringify(current);
+  set({ current: lab });
+  renderNav();
+  if (changed) { renderLab(); main.scrollTop = top; }
+}
+
 function renderLab() {
   const lab = current, st = labState(lab.id), m = lab.meta;
   const main = $("#main");

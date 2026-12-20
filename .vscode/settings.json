@@ -1,0 +1,7 @@
+{
+    // An image pasted or dropped into a markdown file is saved in the images/ folder next to that file
+    // (theory/mathematics/images/, theory/cpp/images/...), see data/README.md
+    "markdown.copyFiles.destination": {
+        "/data/source/**/*.md": "images/${fileName}"
+    }
+}

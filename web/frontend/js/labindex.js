@@ -32,10 +32,11 @@ const LAB_TOPIC_DEFS = [
 ];
 const labNum = lab => parseInt(lab.name, 10);
 
-// Built once from LABS: [{id, group, title, dir, labs: [lab...]}]
-let LAB_TOPICS_CACHE = null;
+// Built once per LABS (an edit loads a new list, see live.js): [{id, group, title, dir, labs: [lab...]}]
+let LAB_TOPICS_CACHE = null, cachedFor = null;
 export function labTopics() {
-  if (LAB_TOPICS_CACHE) return LAB_TOPICS_CACHE;
+  if (LAB_TOPICS_CACHE && cachedFor === LABS) return LAB_TOPICS_CACHE;
+  cachedFor = LABS;
   const used = new Set();
   const topics = LAB_TOPIC_DEFS.map(t => {
     const labs = LABS.filter(l => l.dir === t.dir && (!t.nums || t.nums.includes(labNum(l))))
