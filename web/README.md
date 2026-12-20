@@ -13,7 +13,7 @@ web/
 │   ├── server.py            HTTP: serves the frontend + JSON API, restarts itself when a .py file changes (not on Windows)
 │   ├── config.py            paths, lab directories, theory groups, time/output limits
 │   ├── labs.py              parses labs (header comment of each source file) + each lab dir's ANSWERS.md
-│   ├── theory.py            parses data/source/theory/<group>/*.md -> theory + quiz questions (stable {#id}, tags)
+│   ├── theory.py            parses data/source/theory/<group>/**/*.md -> theory + quiz questions (stable {#id}, tags)
 │   ├── db.py                builds data/nhans-path.db from the parsers (schema: data/schema.sql), reads it, full-text search
 │   ├── runner.py            builds with the top-level Makefile, runs labs in a pty, keeps the output (CAN_RUN = False on Windows)
 │   └── jobwrap.py           runs a program the way a shell runs a foreground job (Ctrl+C/Z, orphans)
@@ -25,7 +25,7 @@ web/
         ├── render.js        code highlighting, markdown (markdown-it + formulas, flow blocks, image widths)
         ├── live.js          updates the open page when a file changes (polls /api/version)
         ├── terminal.js      in-browser terminal of a lab (output, stdin, Ctrl keys, kill, ps)
-        ├── nav.js           top bar (mode tabs, Resume, exam chip), sidebar (lab / theory tree / quiz lists with foldable groups, hide / resize), icons
+        ├── nav.js           top bar (mode tabs, Resume, exam chip), sidebar (lab / theory tree / quiz lists with foldable groups and subfolders, hide / resize), icons
         ├── home.js          Overview page (continue, needs review, progress tables, exam date)
         ├── lab.js           lab page + prediction/output diff
         ├── labindex.js      lab topics (LAB_TOPIC_DEFS), lab index and topic pages

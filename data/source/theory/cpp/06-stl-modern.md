@@ -4,9 +4,7 @@ tags: [cpp, stl, smart-pointers, move-semantics, lambdas]
 
 # STL and modern C++ (11/14/17)
 
-## Theory
-
-### Containers and complexity
+## Containers and complexity
 | Container | Structure | Access | Insert/erase | Notes |
 | --- | --- | --- | --- | --- |
 | `vector` | contiguous dynamic array | O(1) | end: amortized O(1), middle: O(n) | capacity usually grows ×2 (libstdc++) or ×1.5 (MSVC) |
@@ -22,26 +20,26 @@ tags: [cpp, stl, smart-pointers, move-semantics, lambdas]
 - Iterator invalidation: when a vector reallocates, **all** iterators/pointers/references become invalid; erasing in the middle of a vector invalidates iterators from that position on. Erasing while looping: `it = v.erase(it);`.
 - Erase-remove idiom: `v.erase(remove(v.begin(), v.end(), x), v.end());` (C++20: `std::erase(v, x)`).
 
-### Smart pointers (`<memory>`)
+## Smart pointers (`<memory>`)
 - `unique_ptr<T>`: exclusive ownership; cannot be copied, only moved. Same cost as a raw pointer. Create with `make_unique` (C++14).
 - `shared_ptr<T>`: shared ownership via an (atomic) reference count in a control block; the object is destroyed when the count reaches 0. `make_shared` allocates the object and the control block in one go.
 - `weak_ptr<T>`: non-owning reference that does not increase the count; use `lock()` to get a shared_ptr. Used to **break reference cycles** (A holds a shared_ptr to B and B to A → never freed).
 - Never create two shared_ptrs from the same raw pointer (two control blocks → double delete).
 
-### Move semantics
+## Move semantics
 - lvalue: has a name/address. rvalue: a temporary. `T&&` is an rvalue reference.
 - `std::move(x)` is just `static_cast<T&&>(x)`; it moves nothing by itself. A moved-from object is valid but in an unspecified state.
 - vector only moves elements when reallocating if the move constructor is `noexcept`.
 - Perfect forwarding: `template<class T> void f(T&& x) { g(std::forward<T>(x)); }` (forwarding reference).
 - Copy elision: guaranteed in C++17 when returning a prvalue; NRVO for named variables is not guaranteed but compilers usually do it.
 
-### Lambdas
+## Lambdas
 `[capture](params) mutable -> ret { body }`
 - `[=]` copies every variable used (value captured when the lambda is **created**), `[&]` by reference, `[x, &y]`, `[this]`, `[*this]` (C++17), init-capture `[p = std::move(ptr)]` (C++14).
 - By-value captures are `const` inside the lambda; add `mutable` to modify the copy.
 - Capturing by reference and using the lambda after the variable went out of scope → dangling.
 
-### Other features
+## Other features
 - `auto`, range-for, `nullptr` (type `nullptr_t`, replaces NULL), `enum class` (scoped, no implicit conversion to int), `constexpr` (evaluated at compile time), `static_assert`, `using` aliases, `= default/= delete`, `override/final`, uniform initialization `{}` (blocks narrowing), structured bindings `auto [a, b] = pair;` (C++17), `std::optional`, `std::variant`, `std::string_view` (C++17).
 - Templates: definitions must be in the header. A regular function beats a template when both match equally well.
 

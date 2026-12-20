@@ -4,11 +4,9 @@ tags: [design-patterns, oop]
 
 # Design patterns
 
-## Theory
-
 Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF patterns plus the J2EE patterns), with C++ in mind. Labs: `design-patterns/01` … `12`.
 
-### What design patterns are
+## What design patterns are
 - A design pattern is a proven, reusable solution to a common problem in object-oriented design — a template, not finished code. Patterns give developers a **shared vocabulary** ("use an observer here") and capture **best practices** learned by trial and error.
 - **Gang of Four (GoF)**: Erich Gamma, Richard Helm, Ralph Johnson and John Vlissides, authors of *Design Patterns: Elements of Reusable Object-Oriented Software* (1994), which describes **23 patterns**.
 - The two principles the GoF patterns rest on:
@@ -16,7 +14,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
   - **Favor object composition over class inheritance** (combine objects at run time instead of building deep hierarchies).
 - Related principles often asked about: **SOLID** — Single responsibility, Open/closed (open for extension, closed for modification), Liskov substitution, Interface segregation, Dependency inversion (depend on abstractions).
 
-### Categories
+## Categories
 | Category | Concern | Patterns |
 | --- | --- | --- |
 | **Creational** | how objects are created, hiding the creation logic instead of calling `new` directly | Factory, Abstract Factory, Singleton, Builder, Prototype |
@@ -26,7 +24,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
 
 (Filter and Null Object are not among the original 23 GoF patterns but are covered by the tutorial.)
 
-### Creational patterns
+## Creational patterns
 | Pattern | Intent | C++ sketch / typical use |
 | --- | --- | --- |
 | **Factory** | create an object without exposing the creation logic; refer to it through a common interface | `unique_ptr<Shape> ShapeFactory::create("CIRCLE")` |
@@ -36,7 +34,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
 | **Builder** | build a complex object step by step; the same process can create different representations | meal builder, fluent `RequestBuilder().url(..).header(..).build()` |
 | **Prototype** | create new objects by **cloning** an existing one | `virtual unique_ptr<Base> clone() const` ("virtual constructor"), deep copy |
 
-### Structural patterns
+## Structural patterns
 | Pattern | Intent | Typical use |
 | --- | --- | --- |
 | **Adapter** | convert one interface into another the client expects (a bridge between incompatible interfaces) | wrapping a legacy library; object adapter (composition) or class adapter (inheritance) |
@@ -48,7 +46,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
 | **Flyweight** | share objects to support large numbers of fine-grained objects efficiently (intrinsic state shared, extrinsic state passed in) | glyphs in a text editor, particles, map tiles |
 | **Proxy** | a surrogate that controls access to another object | virtual proxy (lazy loading), protection proxy, remote proxy, caching proxy, smart pointers |
 
-### Behavioral patterns
+## Behavioral patterns
 | Pattern | Intent | Typical use |
 | --- | --- | --- |
 | **Chain of Responsibility** | pass a request along a chain of handlers; decouple the sender from the receivers | logger levels, event bubbling, middleware |
@@ -64,7 +62,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
 | **Template Method** | define the skeleton of an algorithm in a base class and let subclasses override steps | frameworks with hooks: `Game::play()` calls `initialize/start/end` |
 | **Visitor** | add new operations to an object structure without changing its classes (double dispatch) | compilers walking an AST, exporting/pricing parts |
 
-### J2EE patterns
+## J2EE patterns
 | Pattern | Intent |
 | --- | --- |
 | **MVC** | separate Model (data + business rules), View (presentation) and Controller (handles input, updates the model and the view) |
@@ -76,7 +74,7 @@ Covers the patterns in the tutorialspoint "Design Patterns" tutorial (the 23 GoF
 | **Service Locator** | locate services through a central registry and **cache** them (lookups are expensive) |
 | **Transfer Object (DTO)** | a simple serializable object that carries data between layers in one call |
 
-### Commonly confused pairs
+## Commonly confused pairs
 - **Factory Method vs Abstract Factory**: one product created by a subclass method vs whole families of products created by a factory object.
 - **Adapter vs Decorator vs Proxy vs Facade**: Adapter *changes* the interface; Decorator *keeps* the interface and adds behavior; Proxy *keeps* the interface and controls access; Facade *simplifies* a whole subsystem behind a new interface.
 - **Adapter vs Bridge**: Adapter is applied after the fact to make existing classes fit; Bridge is designed up front to separate abstraction and implementation.

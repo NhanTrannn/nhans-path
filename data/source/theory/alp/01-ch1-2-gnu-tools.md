@@ -4,32 +4,30 @@ tags: [linux, alp, gcc, make, gdb, libraries]
 
 # ALP ch.1–2: GNU tools and writing good Linux software
 
-## Theory
-
 Follows *Advanced Linux Programming* (Mitchell, Oldham, Samuel), chapter 1 "Getting Started" and chapter 2 "Writing Good GNU/Linux Software". Labs: `alp/01` … `alp/06`. See also the "Build, link and debug" topic.
 
-### Compiling with GCC (1.2)
+## Compiling with GCC (1.2)
 - `gcc` for C, `g++` for C++. Compile one file to an object: `gcc -c main.c` → `main.o`. Link: `g++ -o reciprocal main.o reciprocal.o` (link with g++ when there is C++ code, so libstdc++ is pulled in).
 - Common options: `-I dir` (add a header search directory), `-D NAME=value` (define a macro, e.g. `-DNDEBUG` disables assert), `-O2` (optimize), `-g` (debug info), `-o file` (output name), `-Wall` (warnings), `-L dir` and `-l name` (library directory and name: `-lm` → `libm.so`/`libm.a`), `-static`, `-shared`, `-fPIC`, `-pg` (gprof).
 - Optimization (`-O2`) makes debugging harder (variables optimized away, code reordered); debug with `-g` and no optimization.
 
-### GNU Make (1.3)
+## GNU Make (1.3)
 - A Makefile consists of **rules**: `target: dependencies`, then command lines starting with a **TAB**. Make only rebuilds a target when a dependency is **newer** than the target (comparing modification times).
 - The default target is the first one. Phony targets like `clean` produce no file (declare them `.PHONY`).
 - Variables: `CFLAGS = -O2`; override from the command line: `make CFLAGS=-g`. Make has built-in implicit rules to build `.o` from `.c`.
 - `make -j4`: build in parallel; `make -n`: print the commands without running them.
 
-### GDB (1.4)
+## GDB (1.4)
 - Compile with `-g`. `gdb ./prog` → `run args` → after a crash: `where`/`backtrace` (show the call stack), `up`/`down` (move between frames), `print expr`.
 - `break main` / `break file.c:20`, `next` (run the next line, stepping over calls), `step` (step into calls), `continue`, `finish`, `info locals`, `quit`.
 - The book's point: a crashing program built without `-g` gives a backtrace with addresses only, no line numbers.
 
-### Finding information (1.5)
+## Finding information (1.5)
 - **man**: section 1 (user commands), **2 (system calls)**, **3 (C library functions)**, 8 (admin commands). `man 2 open`, `man 3 printf`, `man sleep` vs `man 3 sleep`. `man -k keyword` (= `apropos`), `whatis`.
 - **info**: GNU hypertext documentation (gcc, libc, make, emacs).
 - Headers: `/usr/include`, `/usr/include/sys`, `/usr/include/bits` (architecture-specific definitions), `/usr/include/linux`. The Linux and glibc sources are the most accurate documentation.
 
-### Interacting with the execution environment (2.1)
+## Interacting with the execution environment (2.1)
 - `int main(int argc, char *argv[])`: `argc` = number of elements, `argv[0]` = the program name, `argv[argc]` = NULL.
 - **GNU command-line conventions**: short options `-h` (can be combined, `-vo`), long options `--help`, `--output=file`. Provide `--help` and `--version`. `--` ends the options.
 - **getopt_long** (`<getopt.h>`): a short-options string `"ho:v"` (`:` = needs an argument), an array of `struct option {const char *name; int has_arg; int *flag; int val;}` ending with `{NULL, 0, NULL, 0}`. Call it in a loop until it returns -1; `optarg` = the option's argument; `optind` = the index of the first non-option argument; `'?'` = an invalid option (the error goes to stderr). GNU getopt permutes argv so non-options end up last.
@@ -39,7 +37,7 @@ Follows *Advanced Linux Programming* (Mitchell, Oldham, Samuel), chapter 1 "Gett
 - **Environment**: `NAME=value` pairs (upper-case names by convention): `USER`, `HOME`, `PATH`, `DISPLAY`. Shell: `printenv`, `echo $HOME`, `export EDITOR=emacs`. C: `getenv` (NULL if missing), `setenv`, `unsetenv`, iterate `extern char **environ;` (do not modify it directly). A child gets a **copy** of its parent's environment. Often used for configuration (e.g. `SERVER_NAME`, with a default when the variable is missing).
 - **Temporary files** (usually in `/tmp`): avoid name collisions between instances, give only the owner access, use unpredictable names. `mkstemp("/tmp/x.XXXXXX")` → an fd, mode 0600, created with O_EXCL; `unlink` it right away if it is internal (the file disappears when the fd is closed, even on a crash). `tmpfile()` → an already-unlinked `FILE*`. **Do not** use `mktemp`, `tmpnam`, `tempnam`.
 
-### Coding defensively (2.2)
+## Coding defensively (2.2)
 - **assert(expr)** (`<assert.h>`): if false, prints the file, line and expression, then calls `abort()`. `-DNDEBUG` removes every assert → assert expressions **must not have side effects** (function calls, assignments, `++`). Use them for internal checks (NULL pointers, parameter conditions), not to validate user input.
 - **System calls can fail** because of: exhausted resources (memory, the open-file limit), missing permissions, invalid arguments, external failures (a bad disk, the network), or being **interrupted by a signal**.
 - Errors: usually -1 is returned (NULL for functions returning pointers) and **errno** is set (`<errno.h>`, values like `ENOENT`, `EACCES`, `EINVAL`, `EINTR`, `ENOMEM`). errno is only meaningful right after a failed call; successful calls do not clear it → save errno in a variable before calling anything else. Each thread has its own errno.
@@ -47,7 +45,7 @@ Follows *Advanced Linux Programming* (Mitchell, Oldham, Samuel), chapter 1 "Gett
 - **EINTR**: a blocking system call (read, sleep, wait...) was interrupted by a signal → call it again.
 - The book's classification: errors caused by bugs (use assert/abort), errors caused by the environment or input (report them clearly, exit with a non-zero code or recover). When failing midway, **release what was already allocated** (memory, fds) before returning.
 
-### Libraries (2.3)
+## Libraries (2.3)
 - **Archive (static library)** `.a`: a collection of `.o` files. Create: `ar cr libtest.a test1.o test2.o`. Link: `gcc -o app app.o -L. -ltest`. The linker only takes the objects from an archive that resolve **symbols still undefined at that point** → the library must come **after** the files that use it on the command line (`gcc -L. -ltest app.o` fails with undefined references).
 - **Shared library** `.so`: compile with `-fPIC` (position-independent code: runs wherever it is loaded), create with `gcc -shared -fPIC -o libtest.so test1.o test2.o`. The library's code is not copied into the executable; it is loaded at run time and **shared** in memory between processes.
 - With both `libtest.a` and `libtest.so` available, the linker **prefers the .so** unless you pass `-static`.

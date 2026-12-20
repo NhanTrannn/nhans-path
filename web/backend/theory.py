@@ -67,15 +67,35 @@ def outline_levels(text):
 
 
 def topic_files():
-    """(group folder, path) in display order: groups as in THEORY_GROUPS, then files by name; private/ last."""
+    """(group folder, path) in display order: groups as in THEORY_GROUPS, then files by name; private/ last.
+    A group may have subfolders (mathematics/linear-algebra/…), shown as a level between the group and its topics."""
     order = [folder for folder, _ in THEORY_GROUPS]
     folders = sorted((p for p in THEORY_DIR.iterdir() if p.is_dir()),
                      key=lambda p: (p.name == "private", order.index(p.name) if p.name in order else len(order), p.name))
-    return [(f.name, path) for f in folders for path in sorted(f.glob("*.md"))]
+    return [(f.name, path) for f in folders for path in sorted(f.rglob("*.md"), key=lambda p: p.relative_to(f).parts)]
+
+
+def topic_id_of(folder, path):
+    """mathematics/linear-algebra/02-matrices.md -> "mathematics/matrices": the NN- prefix only sets the order, and the
+    subfolder is left out so that moving a file inside its group keeps the progress saved in the browser."""
+    return folder + "/" + re.sub(r"^\d+-", "", path.stem)
+
+
+def sub_name(folder, path):
+    """Name of the level between the group and the topic: mathematics/01-linear-algebra/x.md -> "Linear Algebra", "" for a
+    file right in the group folder. A folder name with a capital letter or a space is shown as it is."""
+    def name(d):
+        d = re.sub(r"^\d+-", "", d)
+        if re.search(r"[A-Z ]", d):
+            return d
+        small = {"a", "an", "and", "for", "in", "of", "on", "or", "the", "to", "with"}
+        words = re.split(r"[-_]+", d)
+        return " ".join(w if i and w in small else w.capitalize() for i, w in enumerate(words))
+    return " › ".join(name(d) for d in path.relative_to(THEORY_DIR / folder).parts[:-1])
 
 
 def parse_theory():
-    topics = []
+    topics, seen, owner = [], set(), {}  # owner: question id -> file that has it
     for folder, path in topic_files():
         text = path.read_text(encoding="utf-8")
         front, text = front_matter(text)
@@ -84,9 +104,22 @@ def parse_theory():
         theory, quiz = outline_levels(parts[0]), parts[1] if len(parts) > 1 else ""
         theory = re.sub(r"^# .+\n+", "", theory, count=1)
         theory = re.sub(r"^## Theory\n+", "", theory.strip(), count=1)
-        topic_id = folder + "/" + re.sub(r"^\d+-", "", path.stem)  # the NN- prefix only sets the order
+        topic_id = topic_id_of(folder, path)
+        if topic_id in seen:  # same file name in two subfolders: keep both readable, `make check` reports it
+            topic_id = path.relative_to(THEORY_DIR).with_suffix("").as_posix()
+        seen.add(topic_id)
+        rel = path.relative_to(ROOT).as_posix()
+        questions, twice = parse_quiz(topic_id, quiz), {}
+        for q in questions:  # an id used twice (e.g. a copied file) must not stop the server: the later question gets another id
+            if q["id"] in owner:
+                twice.setdefault(owner[q["id"]], []).append(q["id"])
+                while q["id"] in owner:
+                    q["id"] += "~"
+            owner[q["id"]] = rel
+        for other, ids in twice.items():
+            print(f"warning: {rel}: {len(ids)} question id(s) already used in {other} ({ids[0]}…); a copy of that file? Run: make check", flush=True)
         topics.append({"id": topic_id, "title": m.group(1).strip() if m else path.stem,
-                       "group": GROUP_OF.get(folder, OTHER_GROUP), "path": path.relative_to(ROOT).as_posix(),
+                       "group": GROUP_OF.get(folder, OTHER_GROUP), "sub": sub_name(folder, path), "path": rel,
                        "tags": split_tags(front.get("tags", "")),
-                       "theory": theory, "questions": parse_quiz(topic_id, quiz)})
+                       "theory": theory, "questions": questions})
     return topics

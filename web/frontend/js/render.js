@@ -105,11 +105,21 @@ mdi.core.ruler.after("inline", "site", state => {
 });
 mdi.renderer.rules.checkbox = (tokens, i) => `<input type="checkbox" disabled${tokens[i].meta.on ? " checked" : ""}>`;
 
-// One level down: the page title is the h2, so "# " → h2, "### " → h4 (numbered by theory.js)
+// One level down: the page title is the h2, so "# " → h2, "### " → h4 (numbered by theory.js). "######" has no tag left: h6.deep
 for (const k of ["heading_open", "heading_close"]) mdi.renderer.rules[k] = (tokens, i, opts, env, self) => {
   tokens[i].tag = `h${Math.min(tokens[i].markup === "-" ? 3 : tokens[i].markup === "=" ? 2 : tokens[i].markup.length + 1, 6)}`;
+  if (k === "heading_open" && tokens[i].markup.length === 6) tokens[i].attrSet("class", "deep");
   return self.renderToken(tokens, i, opts);
 };
+// "> **Definition (vector).** …" → a block set off like in a textbook (.env): the quote starts with bold text ending in "." or ":"
+mdi.renderer.rules.blockquote_open = (tokens, i, opts, env, self) => {
+  const c = (tokens[i + 2]?.children || []).filter(t => t.type !== "text" || t.content), end = c.findIndex(t => t.type === "strong_close");
+  if (c[0]?.type === "strong_open" && /[.:]$/.test(c[end - 1]?.content || "")) tokens[i].attrJoin("class", "env");
+  return self.renderToken(tokens, i, opts);
+};
+// ✅ ❌ in the text → plain marks in the colors of the page
+mdi.renderer.rules.text = (tokens, i) => esc(tokens[i].content)
+  .replace(/✅/g, '<span class="yes">✓</span>').replace(/❌/g, '<span class="no">✗</span>');
 mdi.renderer.rules.table_open = () => '<div class="tbl-wrap"><table>';
 mdi.renderer.rules.table_close = () => "</table></div>";
 mdi.renderer.rules.link_open = (tokens, i, opts, env, self) => {

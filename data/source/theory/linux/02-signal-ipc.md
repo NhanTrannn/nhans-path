@@ -4,9 +4,7 @@ tags: [linux, signals, ipc, pipes]
 
 # Signals and IPC
 
-## Theory
-
-### Signals
+## Signals
 - An asynchronous notification sent to a process. Sent with `kill(pid, sig)`, `raise(sig)`, the `kill -SIG pid` command, keys (Ctrl+C → SIGINT, Ctrl+\ → SIGQUIT, Ctrl+Z → SIGTSTP), or by the kernel (SIGSEGV, SIGPIPE, SIGCHLD...).
 - Each signal has an action: default (Term / Core / Ign / Stop / Cont), ignore (`SIG_IGN`), or catch with a handler.
 
@@ -31,7 +29,7 @@ tags: [linux, signals, ipc, pipes]
 - fork: the child inherits handlers and the mask; pending signals are cleared. exec: handlers reset to default (ignored signals stay ignored).
 - A slow syscall interrupted by a handler returns -1/EINTR unless `SA_RESTART` is set.
 
-### IPC mechanisms
+## IPC mechanisms
 | Mechanism | Properties |
 | --- | --- |
 | **Pipe** (`pipe()`) | one-way byte stream, only between related processes; the shell's pipe symbol |

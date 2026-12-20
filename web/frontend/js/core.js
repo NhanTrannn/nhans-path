@@ -8,7 +8,7 @@ export const h = (tag, attrs = {}, ...kids) => {
     else if (k === "html") el.innerHTML = v;
     else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
   return el;
 };
 export const api = async (path, body) => {

@@ -4,11 +4,9 @@ tags: [tricky, c, cpp, linux]
 
 # Tricky questions (C, C++, Linux)
 
-## Theory
-
 Short questions that look easy but hide a classic trap. Every output below was checked with gcc/g++ on x86-64 Linux. Read the trap list first, then do the quiz.
 
-### C traps
+## C traps
 | Trap | What really happens |
 | --- | --- |
 | `sizeof` on an array parameter | `void f(int a[10])` — `a` is an `int *`, so `sizeof a` is 8 (pointer size), not 40 |
@@ -29,7 +27,7 @@ Short questions that look easy but hide a classic trap. Every output below was c
 | modifying a string literal | `char *p = "hi"; p[0] = 'H';` → undefined behavior (usually a segfault) |
 | `for (unsigned i = n; i >= 0; i--)` | infinite loop: an unsigned value is always ≥ 0 |
 
-### C++ traps
+## C++ traps
 | Trap | What really happens |
 | --- | --- |
 | `vector<int> v(3, 5)` vs `v{3, 5}` | 3 elements {5,5,5} vs 2 elements {3,5} |
@@ -52,7 +50,7 @@ Short questions that look easy but hide a classic trap. Every output below was c
 | `v.size() - 1` on an empty vector | `size_t` wraps to a huge number |
 | `"a" + "b"` | does not compile: two `const char *` cannot be added |
 
-### Linux traps
+## Linux traps
 | Trap | What really happens |
 | --- | --- |
 | `fork(); fork();` | 4 processes; n forks in a row (or in a loop) → 2ⁿ processes |

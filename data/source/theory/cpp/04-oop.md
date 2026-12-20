@@ -4,22 +4,20 @@ tags: [cpp, inheritance, polymorphism, virtual]
 
 # Object-oriented C++
 
-## Theory
-
-### The four OOP principles
+## The four OOP principles
 - **Encapsulation**: hide data with `private`/`protected`, expose it through public functions.
 - **Inheritance**: `public` (is-a), `protected`, `private` (implemented-in-terms-of). struct defaults to public, class to private (for both members and inheritance).
 - **Polymorphism**: compile time (overloading, templates) and run time (`virtual` functions).
 - **Abstraction**: an abstract class has at least one pure virtual function `virtual void f() = 0;` and cannot be instantiated.
 
-### Constructors / destructors
+## Constructors / destructors
 - Initialization order: virtual bases → bases (in declaration order of inheritance) → members (in **declaration** order in the class, not initializer-list order) → constructor body. Destructors run in reverse.
 - `const` members, reference members and members without a default constructor **must** be initialized in the initializer list.
 - A single-argument constructor allows implicit conversion; use `explicit` to block it.
 - Calling a virtual function inside a constructor/destructor runs the version of the class **currently** being built/destroyed, not the derived one.
 - A base class used polymorphically needs a **virtual destructor**, otherwise `delete base_ptr` does not call the derived destructor (UB).
 
-### Special member functions
+## Special member functions
 Default ctor, destructor, copy ctor `T(const T&)`, copy assignment `T& operator=(const T&)`, move ctor `T(T&&)`, move assignment `T& operator=(T&&)`.
 - **Rule of three**: if you write one of destructor/copy ctor/copy assignment you usually need all three (resource-owning classes).
 - **Rule of five**: add the move ctor and move assignment. **Rule of zero**: use RAII (smart pointers, containers) so you need none of them.
@@ -27,18 +25,18 @@ Default ctor, destructor, copy ctor `T(const T&)`, copy assignment `T& operator=
 - The copy ctor is called when: initializing from another object, passing by value, returning by value (when not elided). Copy assignment: assigning to an object that **already exists**.
 - `= default`, `= delete` (e.g. forbid copying: `T(const T&) = delete;`).
 
-### Virtual functions and the vtable
+## Virtual functions and the vtable
 - Each class with virtual functions has a **vtable** (table of function pointers); each object has a **vptr** pointing to its class's vtable.
 - Dynamic binding only happens through a **pointer or reference**. Calling through an object (by value) is static binding; assigning a derived object to a base object causes **object slicing**.
 - `override` (checks that it really overrides), `final` (forbids further overriding/inheritance).
 - Default arguments of a virtual function come from the static type.
 
-### Overload, override, hide
+## Overload, override, hide
 - **Overload**: same name, different parameters, same scope; resolved at compile time. You cannot overload on return type alone.
 - **Override**: a derived class redefines a virtual function with the same signature.
 - **Hide**: a derived class declares a function with the same name (different parameters, or the base one is not virtual) → it hides **all** base overloads with that name. Bring them back with `using Base::f;`.
 
-### Other keywords
+## Other keywords
 - `static` member: shared by all objects; a static member function has no `this`.
 - `const` member function: does not modify members (except `mutable` ones); a const object can only call const functions.
 - `friend`: lets another function/class access private members; not inherited, not transitive.
@@ -46,7 +44,7 @@ Default ctor, destructor, copy ctor `T(const T&)`, copy assignment `T& operator=
 - Casts: `static_cast` (compile-time checked conversion), `dynamic_cast` (safe run-time downcast, needs a polymorphic class, returns nullptr / throws `bad_cast`), `const_cast` (removes const), `reinterpret_cast` (reinterprets the bits).
 - `new`/`delete` call constructors/destructors; `malloc`/`free` do not. `new[]` must be paired with `delete[]`.
 
-### Exceptions
+## Exceptions
 - `throw` → stack unwinding destroys local objects → the first matching `catch` runs. Catch by `const T&`.
 - Destructors are `noexcept` by default; throwing during unwinding → `std::terminate`.
 - RAII: a resource is tied to an object's lifetime (lock_guard, unique_ptr, fstream).

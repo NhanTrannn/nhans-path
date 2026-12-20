@@ -4,11 +4,9 @@ tags: [cpp, types, operators, control-flow, strings]
 
 # C++ basics: variables, operators, control flow, strings
 
-## Theory
-
 Follows the Udemy course *Beginning C++ Programming*, sections 4–10. Labs: `cpp/17` … `cpp/20`.
 
-### Kinds of errors (section 4)
+## Kinds of errors (section 4)
 | Kind | Detected when | Example |
 | --- | --- | --- |
 | Compiler error (syntax/semantic) | at compile time | missing `;`, using an undeclared variable, assigning a `string` to an `int` |
@@ -19,7 +17,7 @@ Follows the Udemy course *Beginning C++ Programming*, sections 4–10. Labs: `cp
 
 Always enable `-Wall -Wextra` and treat warnings as latent bugs.
 
-### Program structure (section 5)
+## Program structure (section 5)
 - `#include <iostream>`: a **preprocessor** directive, processed before compilation; it pastes the header's contents in. `<...>` searches the system directories, `"..."` searches the current directory first.
 - Comments: `//` single line, `/* ... */` multi-line (cannot nest). Comments are stripped by the preprocessor.
 - `main()`: the entry point; `int main()` or `int main(int argc, char *argv[])`. `argv[0]` is the program name. A missing `return` in main means return 0; returning 0 means success.
@@ -27,7 +25,7 @@ Always enable `-Wall -Wextra` and treat warnings as latent bugs.
 - `cout << ` (insertion operator), `cin >> ` (extraction operator). `cin >>` skips leading whitespace and stops at whitespace. `endl` = newline + flush; `'\n'` is just a newline.
 - `cerr`: unbuffered; `clog`: buffered; both write to stderr.
 
-### Variables and constants (section 6)
+## Variables and constants (section 6)
 - A variable: name + type + storage. Names start with a letter or `_`, are case-sensitive and cannot be keywords.
 - Three ways to initialize: `int a = 5;` (C-like), `int a(5);` (constructor), `int a{5};` (list/uniform, C++11, **blocks narrowing**: `int x{3.5}` is an error).
 - An uninitialized local holds garbage; globals/statics are zero-initialized.
@@ -37,14 +35,14 @@ Always enable `-Wall -Wextra` and treat warnings as latent bugs.
 - `sizeof` is an **operator** (evaluated at compile time) returning `size_t`. Type limits: `<climits>` (`INT_MAX`), `<cfloat>`, `std::numeric_limits<int>::max()`.
 - Constants: literals (`12`, `12U`, `12L`, `12.0f`, `'A'`, `"abc"`), `const` (cannot change after initialization, must be initialized immediately), `constexpr` (evaluated at compile time), `enum`, `#define` (text substitution, untyped, **avoid** in C++).
 
-### Arrays and vectors (section 7)
+## Arrays and vectors (section 7)
 - Arrays: fixed size known at compile time, contiguous elements, indexes 0 … n-1, **no bounds checking**. `int a[5] {1, 2};` → the rest are 0. `int a[] {1, 2, 3};` → size 3 deduced.
 - An array name is the address of its first element. Arrays cannot be assigned (`a = b` is an error).
 - Multidimensional arrays: `int m[3][4];` stored row by row (row-major).
 - `std::vector` (`#include <vector>`): a dynamic array that manages its own memory. `vector<int> v(5);` = 5 elements of 0; `vector<int> v{5};` = one element with value 5; `vector<int> v(5, 1);` = 5 elements of 1.
 - `v[i]` is unchecked, `v.at(i)` checks and throws `std::out_of_range`. `push_back`, `size()`, `vector<vector<int>>` for 2D.
 
-### Expressions and operators (section 8)
+## Expressions and operators (section 8)
 - Expression: something that computes a value. Statement: a complete instruction ending with `;`.
 - The assignment `=` returns the left-hand lvalue → `a = b = 5` assigns right to left. `=` is not `==`.
 - Arithmetic `+ - * / %`. `int / int` is integer division (truncates toward zero). `%` only works on integers.
@@ -55,7 +53,7 @@ Always enable `-Wall -Wextra` and treat warnings as latent bugs.
 - Compound assignment `+= -= *= /= %= <<= >>= &= ^= |=`: `a *= b + c` is `a = a * (b + c)`.
 - Precedence (high → low): `::` → postfix `a++ a() a[] .` `->` → prefix `++a !a -a *p &a sizeof` casts → `* / %` → `+ -` → `<< >>` → `< <= > >=` → `== !=` → `&` → `^` → `|` → `&&` → `||` → `?:` and assignment `= +=` … → `,`. Assignment and `?:` associate **right to left**, most other operators left to right.
 
-### Control flow (section 9)
+## Control flow (section 9)
 - `if`, `if-else`, nested ifs: an `else` binds to the nearest `if` without an else (dangling else) → always use `{}`.
 - `switch (expr)`: expr must be an integer, char or enum (not a string or double). `case` labels must be compile-time constants. A missing `break` falls through to the next case. `default` is optional. You cannot declare an initialized variable inside a case without `{}`.
 - The conditional operator `cond ? a : b` is an **expression** (it has a value), so it can be used inside `cout`.
@@ -65,7 +63,7 @@ Always enable `-Wall -Wextra` and treat warnings as latent bugs.
 - `break` leaves the innermost loop/switch; `continue` jumps to the next iteration of the innermost loop.
 - Infinite loops: `while (true)`, `for (;;)`; leave with `break`. Common for menu loops and event loops.
 
-### Characters and strings (section 10)
+## Characters and strings (section 10)
 - `<cctype>`: `isalpha`, `isdigit`, `isalnum`, `isspace`, `isupper`, `islower`, `ispunct`, `toupper`, `tolower`. The `is...` functions return a non-zero int (not necessarily 1).
 - C-style string: a `char` array terminated by `'\0'`. `char s[] = "Hi";` has size 3. A string literal `"Hi"` is a `const char[3]` and must not be modified.
 - `<cstring>`: `strlen` (does not count `'\0'`), `strcpy`, `strcat` (no overflow checks), `strcmp` (0 = equal, < 0, > 0), `strncpy`. `<cstdlib>`: `atoi`, `atof`.

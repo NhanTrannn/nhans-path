@@ -79,7 +79,7 @@ def build(sig=None):
     tag_str = lambda tags: " " + " ".join(tags) + " " if tags else ""
 
     for pos, t in enumerate(parse_theory()):
-        ins("topics", (t["id"], pos, t["group"], t["title"], t["path"], t["theory"]))
+        ins("topics", (t["id"], pos, t["group"], t["sub"], t["title"], t["path"], t["theory"]))
         for tag in t["tags"]:
             ins("tags", ("topic", t["id"], tag))
         for i, (title, body) in enumerate(sections(t["theory"])):
@@ -148,7 +148,7 @@ def topics():
         tags = {}
         for r in con.execute("SELECT item_id, tag FROM tags WHERE kind = 'topic' ORDER BY tag"):
             tags.setdefault(r["item_id"], []).append(r["tag"])
-        return [{"id": r["id"], "title": r["title"], "group": r["grp"], "path": r["path"], "tags": tags.get(r["id"], []),
+        return [{"id": r["id"], "title": r["title"], "group": r["grp"], "sub": r["sub"], "path": r["path"], "tags": tags.get(r["id"], []),
                  "theory": r["theory"], "questions": qs.get(r["id"], [])}
                 for r in con.execute("SELECT * FROM topics ORDER BY position")]
 

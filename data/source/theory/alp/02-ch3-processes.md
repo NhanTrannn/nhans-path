@@ -4,16 +4,14 @@ tags: [linux, alp, processes, fork, exec, signals]
 
 # ALP ch.3: Processes
 
-## Theory
-
 Follows *Advanced Linux Programming*, chapter 3 "Processes". Labs: `alp/02`, `07`, `08`; see also `linux-process/*`, `linux-signal/*`. The "Processes, virtual memory and scheduling" and "Signals and IPC" topics above give an overview.
 
-### Looking at processes (3.1)
+## Looking at processes (3.1)
 - Each process has a unique **PID** (type `pid_t`, `<sys/types.h>`) and a **PPID** (its parent's PID). `getpid()`, `getppid()`.
 - `ps` (only the current terminal's processes by default), `ps -e -o pid,ppid,command` (all processes, chosen columns), `ps aux`, `ps -ef`. The root process is `init` (PID 1).
 - `kill PID` sends **SIGTERM** (the default); `kill -KILL PID` / `kill -9 PID` sends SIGKILL. From C: `kill(pid, sig)` (`<signal.h>`).
 
-### Creating processes (3.2)
+## Creating processes (3.2)
 - **`system("command")`** (`<stdlib.h>`): runs the command via `/bin/sh -c`, waits for it, returns the wait status (127 if the shell could not run the command). Convenient, but **the book advises against it**: it depends on the system shell, it is slow, and it is dangerous when the command string contains user input (a setuid program + system = a security hole).
 - **`fork()`**: creates a copy of the process. Returns **the child's PID in the parent**, **0 in the child**, -1 on error. The child inherits memory (copy-on-write), open fds, the environment and signal handlers; its PID, PPID, pending signals and CPU times differ.
 - **The exec family** replaces the running program with a new one (same PID). On success it **never returns**.
@@ -25,14 +23,14 @@ Follows *Advanced Linux Programming*, chapter 3 "Processes". Labs: `alp/02`, `07
 - **fork + exec pattern** (listing 3.4 `spawn`): the child calls `execvp(program, arg_list)`; if exec returns (an error), it prints the error and calls `abort()`.
 - **Scheduling**: Linux schedules parent and child independently; there is no guarantee which runs first. **Niceness** ranges from -20 (highest priority) to 19, default 0. `nice -n 10 prog`, `renice -n 10 -p PID`, the function `nice(incr)`. Only root can lower niceness (raise priority).
 
-### Signals (3.3)
+## Signals (3.3)
 - A signal is an **asynchronous** message sent to a process. On receipt the process does one of: the default action (terminate, ignore, stop, core dump), ignore it, or call a **handler**.
 - Common signals: `SIGINT` (Ctrl+C), `SIGTERM` (please terminate, the default of kill), `SIGKILL` (kill immediately, **cannot be caught or ignored**), `SIGSTOP` (stop, also uncatchable), `SIGHUP` (terminal lost, often used to ask for a config reload), `SIGUSR1`/`SIGUSR2` (user-defined), `SIGSEGV` (invalid memory access), `SIGBUS` (invalid memory access, e.g. past the end of an mmap'ed file), `SIGFPE` (arithmetic error, e.g. integer division by zero), `SIGABRT` (abort), `SIGCHLD` (a child ended), `SIGPIPE` (write to a pipe with no reader), `SIGALRM` (alarm).
 - **`sigaction(sig, &new, &old)`** sets the behavior. `struct sigaction` has `sa_handler` (a `void handler(int)` function, or `SIG_DFL` = default, `SIG_IGN` = ignore), `sa_mask` (signals blocked while the handler runs) and `sa_flags` (`SA_RESTART`, `SA_SIGINFO`...). The book recommends sigaction over `signal()` (whose behavior differs between systems).
 - A handler must **do very little** and return quickly, because it interrupts the program at an arbitrary point (even inside a library call). Do not call functions that are not async-signal-safe, such as printf or malloc, in a handler. Usually it just records that the signal arrived.
 - A variable shared between a handler and the program should have type **`sig_atomic_t`** (assigned in a single instruction, cannot be interrupted halfway) and be `volatile`. Listing 3.5 counts SIGUSR1 deliveries this way.
 
-### Process termination (3.4)
+## Process termination (3.4)
 - Normal termination: return from main or call `exit(code)` (runs `atexit` functions, flushes stdio). `_exit` ends immediately without flushing.
 - Abnormal termination by a signal: SIGINT, SIGTERM, SIGKILL, SIGABRT (from `abort()`), SIGSEGV...
 - The **exit code** is only 8 bits; use 0–127. When killed by a signal the shell reports 128 + the signal number.

@@ -11,6 +11,7 @@ CREATE TABLE topics (
   id       TEXT PRIMARY KEY,          -- <group folder>/<topic>, e.g. linux/thread-sync
   position INTEGER NOT NULL,          -- display order
   grp      TEXT NOT NULL,             -- group name shown in the UI, e.g. "Linux"
+  sub      TEXT NOT NULL,             -- subfolder of the group, e.g. "Linear Algebra"; '' = none
   title    TEXT NOT NULL,
   path     TEXT NOT NULL,             -- source file, relative to the repository root
   theory   TEXT NOT NULL              -- markdown of the "## Theory" part

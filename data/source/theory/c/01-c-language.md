@@ -4,9 +4,7 @@ tags: [c, pointers, memory, macros, undefined-behavior, bitwise]
 
 # C fundamentals
 
-## Theory
-
-### Data types and sizeof (x86_64 Linux, LP64)
+## Data types and sizeof (x86_64 Linux, LP64)
 | Type | Bytes | Notes |
 | --- | --- | --- |
 | `char` | 1 | signedness is implementation-defined (x86: signed, ARM: usually unsigned) |
@@ -21,39 +19,39 @@ tags: [c, pointers, memory, macros, undefined-behavior, bitwise]
 - `sizeof` is an **operator** evaluated at compile time (except for VLAs) and yields `size_t`. `sizeof(arr)/sizeof(arr[0])` only works on real arrays, not on function parameters.
 - `uint8_t`, `int32_t`... from `<stdint.h>` have fixed sizes; always use them in embedded code.
 
-### Pointers
+## Pointers
 - `int *p[3]`: array of 3 pointers. `int (*p)[3]`: pointer to an array of 3 ints. `int (*f)(int)`: function pointer. `int *f(int)`: function returning `int*`.
 - `const int *p` / `int const *p`: cannot change the **value** through p. `int *const p`: cannot change **p** itself. `const int *const p`: neither.
 - `p + 1` advances by `sizeof(*p)` bytes. The difference of two pointers counts elements.
 - No arithmetic on `void *` (gcc allows it as an extension); cast before dereferencing.
 - Dangling pointer: points to freed memory or to a local that went out of scope. Wild pointer: never initialized. Dereferencing NULL → segfault.
 
-### Program memory
+## Program memory
 - **text**: machine code (read-only). **rodata**: constants, string literals. **data**: initialized (non-zero) globals/statics. **bss**: uninitialized or zero globals/statics (zeroed automatically, takes no space in the file). **heap**: malloc, grows up. **stack**: locals, parameters, return addresses, grows down.
 - `malloc` does not initialize; `calloc(n, size)` zeroes; `realloc` may move the block (the old pointer becomes invalid); `free(NULL)` is fine; double free → UB.
 - Memory leak: losing the last pointer to a malloc'd block. Check with `valgrind --leak-check=full`.
 
-### static, extern, volatile, const
+## static, extern, volatile, const
 - `static` on a local: lives for the whole program, initialized once. On a file-scope variable/function: **internal linkage** (visible only in that file).
 - `extern`: declares a variable defined in another file (no storage allocated).
 - `volatile`: tells the compiler the value can change outside the program flow (hardware registers, variables modified in an ISR, memory-mapped I/O), so reads/writes must not be optimized away. It does **not** make anything atomic or synchronize threads.
 - `const volatile`: a read-only hardware register (the program never writes it, but it still changes).
 - `register`: hint to keep in a register; you cannot take its address.
 
-### Preprocessor and macros
+## Preprocessor and macros
 - Stages: preprocess (`#include`, `#define`, `#if`) → compile → assemble → link.
 - Macros are text substitution: always parenthesize parameters and the whole expression; parameters may be evaluated more than once (`MAX(i++, j)`). Wrap multi-statement macros in `do { ... } while (0)`.
 - `#` stringizes a parameter, `##` pastes tokens. `__FILE__`, `__LINE__`, `__func__`.
 - Include guard `#ifndef X_H / #define X_H / #endif` or `#pragma once`.
 - `inline` functions are safer than macros (type checked, arguments evaluated once).
 
-### Struct, union, bit-fields, endianness
+## Struct, union, bit-fields, endianness
 - Padding: each member is aligned to its own alignment; the struct size is a multiple of the largest alignment. `#pragma pack(1)` / `__attribute__((packed))` removes padding.
 - `union`: all members share the same memory; sizeof = largest member (plus padding).
 - Bit-field `unsigned flag : 1;`: bit order and padding are implementation-defined; you cannot take its address.
 - Little-endian (x86, most ARM): least significant byte at the lowest address. Big-endian: network byte order. Convert with `htonl/ntohl/htons/ntohs`.
 
-### Common undefined behavior
+## Common undefined behavior
 Signed overflow, division by zero, dereferencing NULL or a dangling pointer, out-of-bounds access, reading an uninitialized variable, modifying a string literal, `i = i++ + ++i` (modifying a variable twice without a sequence point), shifting by ≥ the type width or left-shifting a negative number, double free.
 
 ## Quiz

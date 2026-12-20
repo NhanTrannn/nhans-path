@@ -23,6 +23,14 @@ export function topicGroups() {
   for (const t of TOPICS) { const g = t.group || "Other"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
   return [...groups].map(([name, topics]) => ({ name, topics }));
 }
+// Topics of a group by subfolder (theory/<group>/<sub>/): [{ name: "Linear Algebra", topics }], name "" for the files right in the group
+export function subGroups(topics) {
+  const subs = [];
+  for (const t of topics) { if (subs.at(-1)?.name !== (t.sub || "")) subs.push({ name: t.sub || "", topics: [] }); subs.at(-1).topics.push(t); }
+  return subs;
+}
+export const subKey = (group, sub) => `${group}/${sub}`;
+const subKeys = g => subGroups(g.topics).filter(s => s.name).map(s => subKey(g.name, s.name));
 export const hueStyle = hue => `--h:${hue}`;
 const ICONS = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -119,22 +127,25 @@ export function foldGroup(key, closed) {
 }
 // Heading of a group: click to fold / unfold it (style.css hides its rows).
 // done/total is shown while it is folded, more while it is open
-function groupHead(key, name, done, total, countTitle, more) {
+function groupHead(key, name, done, total, countTitle, more, tag = "h2") {
   const btn = h("button", { class: "fold", title: "Fold / unfold this group", "aria-expanded": String(!closedGroups.has(key)), onclick: () => {
     const closed = !closedGroups.has(key);
     foldGroup(key, closed);
     btn.setAttribute("aria-expanded", String(!closed));
     foldAllLabel();
-  } }, h("span", { class: "sw" }), h("span", { class: "nm" }, name, more ? h("span", { class: "more" }, ` · ${more}`) : null),
+  } }, tag === "h2" ? h("span", { class: "sw" }) : null, h("span", { class: "nm" }, name, more ? h("span", { class: "more" }, ` · ${more}`) : null),
     total ? h("span", { class: "cnt", title: countTitle }, `${done}/${total}`) : null, h("span", { class: "car" }, "▾"));
-  return h("h2", {}, btn);
+  return h(tag, {}, btn);
 }
+// Rows of a group; the topics of a subfolder go one level in, under a heading that folds them too
+const subRows = (g, topics, prefix, countTitle, stats, row) => subGroups(topics).map(s => !s.name ? s.topics.map(row)
+  : h("div", { class: "sub" }, groupHead(prefix + subKey(g.name, s.name), s.name, ...stats(s.topics), countTitle, null, "h3"), s.topics.map(row)));
 // Labs and quiz: an arrow next to the filters folds every group or, once they are all folded, opens them
 let foldAllLabel = () => {};
-function foldAllButton(keys) {
+function foldAllButton(keys, inner = []) {   // inner: the subgroups, folded and opened along
   const btn = h("button", { class: "small fold-all", onclick: () => {
     const close = !keys.every(k => closedGroups.has(k));
-    for (const k of keys) foldGroup(k, close);
+    for (const k of [...keys, ...inner]) foldGroup(k, close);
     renderNav();
   } });
   foldAllLabel = () => {
@@ -147,7 +158,7 @@ function foldAllButton(keys) {
   return btn;
 }
 
-// Theory sidebar, like a tutorial site: group (click its name to fold it) → topic (▾ opens its "### " sections) → "#### " parts of the section being read
+// Theory sidebar, like a tutorial site: group (click its name to fold it) → subfolder, if any → topic (▾ opens its "### " sections) → "#### " parts of the section being read
 export const openTopics = new Set();
 function renderTheoryNav() {
   const nRead = TOPICS.filter(isRead).length;
@@ -155,7 +166,7 @@ function renderTheoryNav() {
   $("#stats").textContent = TOPICS.length ? `${nRead}/${TOPICS.length} topics read` : "Theory not loaded";
   const all = open => {
     for (const t of TOPICS) open ? openTopics.add(t.id) : openTopics.delete(t.id);
-    for (const g of topicGroups()) foldGroup(g.name, !open);
+    for (const g of topicGroups()) for (const k of [g.name, ...subKeys(g)]) foldGroup(k, !open);
     renderNav();
   };
   $("#filters").replaceChildren(
@@ -165,7 +176,7 @@ function renderTheoryNav() {
   foldAllLabel = () => {};   // this tab has its own two buttons above
   nav.replaceChildren(...topicGroups().map(g => h("div", { class: "group tree", style: hueStyle(topicHue(g.topics[0])) },
     groupHead(g.name, g.name, g.topics.filter(isRead).length, g.topics.length, "topics read"),
-    g.topics.map(t => {
+    subRows(g, g.topics, "", "topics read", ts => [ts.filter(isRead).length, ts.length], t => {
       const secs = outline(t), here = mode === "theory" && currentTopic?.id === t.id;
       // Sections of another topic open it first; on the topic on screen they only scroll
       const goTo = key => here ? scrollToSection(key) : showTopic(t.id, key);
@@ -197,11 +208,12 @@ function renderTopicNav() {
     h("button", { class: "small" + (quizFilter === k ? " on" : ""), onclick: () => { quizFilter = k; renderNav(); } }, v)));
   const keep = t => { const st = qStats(t.questions); return quizFilter === "all" || (quizFilter === "todo" ? st.done < st.total : st.wrong > 0); };
   const groups = topicGroups().map(g => ({ ...g, shown: g.topics.filter(keep) })).filter(g => g.shown.length);
-  if (groups.length) $("#filters").append(foldAllButton(groups.map(g => "quiz:" + g.name)));
+  if (groups.length) $("#filters").append(foldAllButton(groups.map(g => "quiz:" + g.name), groups.flatMap(subKeys).map(k => "quiz:" + k)));
   const gst = g => qStats(g.topics.flatMap(t => t.questions));
+  const doneOf = topics => { const s = gst({ topics }); return [s.done, s.total]; };
   $("#nav").replaceChildren(...groups.map(g => h("div", { class: "group", style: hueStyle(topicHue(g.topics[0])) },
     groupHead("quiz:" + g.name, g.name, gst(g).done, gst(g).total, "questions done", `${gst(g).total} questions`),
-    g.shown.map(t => {
+    subRows(g, g.shown, "quiz:", "questions done", doneOf, t => {
       const st = qStats(t.questions);
       const dot = !st.done ? "" : st.wrong ? "wrong" : st.done === st.total ? "right" : "pred";
       return h("div", { class: "item", onclick: () => mode === "quiz" ? startQuiz({ topics: [t.id], count: "all", filter: "all" }) : showTopic(t.id) },

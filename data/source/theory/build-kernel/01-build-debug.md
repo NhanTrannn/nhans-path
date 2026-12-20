@@ -4,9 +4,7 @@ tags: [build, gcc, make, gdb, libraries]
 
 # Build, link and debug
 
-## Theory
-
-### Compilation stages
+## Compilation stages
 | Stage | Command | Output |
 | --- | --- | --- |
 | Preprocess | `gcc -E a.c` | .i (#include and #define expanded) |
@@ -17,17 +15,17 @@ tags: [build, gcc, make, gdb, libraries]
 - Syntax/type errors → the compile stage. `undefined reference to 'f'` → the **link** stage (declared, but the definition was not linked in). `multiple definition` → defined in two files.
 - Common flags: `-Wall -Wextra` (warnings), `-g` (debug info), `-O0/-O2/-O3/-Os` (optimization), `-I dir` (header directory), `-L dir -lname` (library directory and libname), `-D NAME=val`, `-std=c11`, `-static`, `-fPIC`, `-fsanitize=address,undefined`.
 
-### Libraries
+## Libraries
 - **Static** `.a` (an archive of .o files, made with `ar rcs libx.a a.o b.o`): copied into the executable at link time → bigger file, no run-time dependency, updating the library means relinking.
 - **Shared** `.so` (`gcc -shared -fPIC -o libx.so a.c`): loaded at run time by the dynamic linker (`ld-linux.so`); many programs share one copy in RAM, updates need no rebuild. Found via `LD_LIBRARY_PATH`, `/etc/ld.so.conf` (`ldconfig`), rpath. Show dependencies: `ldd app`.
 - The order of `-l` matters for static libraries: put the library **after** the files that use it.
 - `extern "C"` when calling C functions from C++ (turns off name mangling).
 
-### ELF and binutils
+## ELF and binutils
 - Sections: `.text` (code), `.rodata`, `.data`, `.bss`, `.symtab`, `.debug_*`.
 - `file` (file type), `size` (text/data/bss sizes), `nm` (symbols: T text, D data, B bss, U undefined), `objdump -d` (disassemble), `readelf -h/-S/-s`, `strings`, `strip` (remove symbols), `addr2line`.
 
-### Make
+## Make
 ```make
 CC = gcc
 CFLAGS = -Wall -g
@@ -43,14 +41,14 @@ clean:
 - `$@` target, `$<` first prerequisite, `$^` all prerequisites. `.PHONY` for targets that are not files. `=` deferred assignment, `:=` immediate. `make -j4` builds in parallel.
 - CMake generates Makefiles/Ninja: `cmake -B build && cmake --build build`.
 
-### Debugging
+## Debugging
 - **gdb**: `gdb ./app` → `break main`/`b file.c:20`, `run args`, `next` (n, steps over calls), `step` (s, steps into calls), `continue` (c), `finish`, `print x`, `display x`, `watch x` (stop when x changes), `backtrace` (bt), `frame n`, `info locals`, `x/4xw addr` (examine memory), `set var x = 5`, `quit`. Core dumps: `ulimit -c unlimited`, then `gdb ./app core`. Attach to a running process: `gdb -p PID`. Remote (embedded): `gdbserver` + `target remote`.
 - **valgrind** (memcheck): memory leaks, out-of-bounds reads/writes, use after free, uninitialized variables. `valgrind --leak-check=full ./app`.
 - **AddressSanitizer** `-fsanitize=address`: much faster than valgrind, but needs a rebuild.
 - `strace` (system calls), `ltrace` (library calls), `perf` (performance), `objdump`.
 - Cross-compiling for embedded: toolchains like `arm-linux-gnueabihf-gcc`, `aarch64-linux-gnu-gcc`; build on the host (x86), run on the target (ARM).
 
-### Git basics
+## Git basics
 `clone`, `status`, `add`, `commit`, `log --oneline`, `diff`, `branch`, `checkout`/`switch`, `merge`, `rebase`, `pull` (= fetch + merge), `push`, `stash`, `reset --soft/--mixed/--hard`, `revert` (creates an inverse commit, safe for pushed history), `cherry-pick`, `tag`.
 
 ## Quiz

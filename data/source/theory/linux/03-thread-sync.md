@@ -4,9 +4,7 @@ tags: [linux, threads, mutex, synchronization]
 
 # Threads and synchronization
 
-## Theory
-
-### Threads vs processes
+## Threads vs processes
 | | Process | Thread |
 | --- | --- | --- |
 | Address space | private | shared within the process |
@@ -18,12 +16,12 @@ tags: [linux, threads, mutex, synchronization]
 - POSIX: `pthread_create`, `pthread_join` (wait + get the return value), `pthread_detach` (cleans up by itself when it ends, can no longer be joined), `pthread_exit`, `pthread_self`. Compile with `-pthread`.
 - C++11: `std::thread` (must be joined or detached before it is destroyed, otherwise `std::terminate`), `std::mutex`, `std::lock_guard`, `std::unique_lock`, `std::scoped_lock` (C++17, locks several mutexes without deadlock), `std::condition_variable`, `std::atomic`, `std::async/future`.
 
-### Race conditions and critical sections
+## Race conditions and critical sections
 - **Race condition**: the result depends on how threads interleave. `counter++` is not atomic: read → add → write.
 - A **critical section** solution needs: mutual exclusion, progress, bounded waiting.
 - **Atomic**: an operation that cannot be split (`std::atomic<int>`, `__atomic_*`, `stdatomic.h`). Fast for single variables, cannot replace a mutex for multi-step operations.
 
-### Synchronization tools
+## Synchronization tools
 - **Mutex**: a lock with an owner; only the thread that locked it may unlock it. Waiting threads sleep.
 - **Spinlock**: waits in a busy loop without sleeping → suits very short critical sections on multicore, and kernel/interrupt context (where sleeping is not allowed). Useless on a single core.
 - **Semaphore**: a counter; `wait/P/sem_wait` decrements (blocks at 0), `post/V/sem_post` increments. A binary semaphore (0/1) resembles a mutex but has **no owner** (another thread can post) → good for signaling between threads/ISRs. A counting semaphore limits access to N resources.
@@ -32,7 +30,7 @@ tags: [linux, threads, mutex, synchronization]
 - **Recursive mutex**: the same thread can lock it several times.
 - **Barrier**: waits until N threads arrive, then lets them all continue.
 
-### Deadlock
+## Deadlock
 The four Coffman conditions (**all four** are needed):
 1. Mutual exclusion — the resource cannot be shared.
 2. Hold and wait — holding one resource while waiting for another.
@@ -41,7 +39,7 @@ The four Coffman conditions (**all four** are needed):
 
 Prevention: lock in a **fixed order** (breaks circular wait), `trylock` and release on failure, lock everything at once (`std::lock`, `scoped_lock`), timeouts. Avoidance: the Banker's algorithm. **Livelock**: threads keep running but keep yielding to each other and make no progress. **Starvation**: one thread never gets the resource.
 
-### Other concepts
+## Other concepts
 - **Thread-safe**: correct when called concurrently from several threads. **Reentrant**: can be interrupted and called again while still running (e.g. from a signal handler/ISR) — no static/global state, no non-reentrant calls. `strtok` is not reentrant → `strtok_r`.
 - Producer–consumer (bounded buffer): mutex + 2 condition variables, or 2 semaphores (empty, full) + a mutex.
 - Tools: `valgrind --tool=helgrind`, `-fsanitize=thread`.

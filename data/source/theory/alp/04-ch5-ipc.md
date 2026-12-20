@@ -4,8 +4,6 @@ tags: [linux, alp, ipc, shared-memory, pipes, sockets]
 
 # ALP ch.5: Interprocess communication (IPC)
 
-## Theory
-
 Follows *Advanced Linux Programming*, chapter 5 "Interprocess Communication". Labs: `alp/12` … `alp/15`; see also `linux-ipc/*`. The "Signals and IPC" topic above has a comparison table.
 
 The book covers five kinds of IPC: **shared memory**, **mapped memory**, **pipes**, **FIFOs** and **sockets**, plus **process semaphores** for synchronization. Three ways to classify them:
@@ -13,7 +11,7 @@ The book covers five kinds of IPC: **shared memory**, **mapped memory**, **pipes
 - Whether they are read-only or write-only, or both directions.
 - How many processes can take part.
 
-### Shared memory, System V (5.1)
+## Shared memory, System V (5.1)
 - The **fastest** IPC: processes access the same physical memory, reading and writing without system calls or copies. But the kernel does **no synchronization** → use semaphores/locks yourself.
 - Model: one process **allocates** a segment, the others **attach** to it. A segment is a multiple of the **page size** (`getpagesize()`, usually 4 KB).
 - `shmget(key, size, flags)`: create or get a segment. key = `IPC_PRIVATE` → always a new segment. flags: `IPC_CREAT` (create if missing), `IPC_EXCL` (with IPC_CREAT: fail if it already exists), permissions `S_IRUSR | S_IWUSR`. Returns the **segment id**.
@@ -22,14 +20,14 @@ The book covers five kinds of IPC: **shared memory**, **mapped memory**, **pipes
 - A segment does **not disappear** when every process has exited. You must IPC_RMID it, otherwise it leaks until reboot. Commands: `ipcs -m` (list), `ipcrm shm <id>` (old syntax) or `ipcrm -m <id>`.
 - Pros/cons: fast, many processes can share; but you must synchronize yourself, agree on a key and a data layout, and orphaned segments are easy to leave behind.
 
-### Process semaphores, System V (5.2)
+## Process semaphores, System V (5.2)
 - Allocated as **sets** of semaphores: `semget(key, nsems, flags)` → an id. Delete with `semctl(id, 0, IPC_RMID)` (you must delete it; it does not go away by itself). Commands: `ipcs -s`, `ipcrm sem <id>`.
 - Initialize with `semctl(id, 0, SETALL, arg)` or `SETVAL`; you must declare `union semun { int val; struct semid_ds *buf; unsigned short *array; };` yourself. A new semaphore's value is undefined, so always initialize it.
 - Operations: `semop(id, ops, nops)` with an array of `struct sembuf { sem_num, sem_op, sem_flg }`. Positive `sem_op` = post (add), negative = wait (block until it can subtract without going negative), 0 = wait until the value is 0. All operations in one semop call are **atomic**.
 - `sem_flg`: `IPC_NOWAIT` (do not block, return EAGAIN), **`SEM_UNDO`** (the kernel undoes the change when the process exits, so a semaphore does not stay stuck when a process dies inside a critical section).
 - (POSIX semaphores `sem_open`/`sem_wait` have a simpler API; see `linux-ipc`.)
 
-### Mapped memory (5.3)
+## Mapped memory (5.3)
 - `mmap` maps a **file** into memory: read and write the file like an array, without read/write calls. Several processes mapping the same file share the data → IPC (backed by a file, so the data outlives the processes).
 - `mmap(addr, length, prot, flags, fd, offset)`: addr is usually NULL; offset is a multiple of the page size. prot: `PROT_READ`, `PROT_WRITE`, `PROT_EXEC`. flags: `MAP_SHARED` (writes go to the file and other processes see them) **or** `MAP_PRIVATE` (copy-on-write: writes are only seen by this process and are not written to the file), `MAP_FIXED` (must use exactly addr, page-aligned). Errors return `MAP_FAILED`. `munmap(addr, length)` unmaps it (exit unmaps too).
 - The file must be long enough before mapping: the book does `lseek(fd, FILE_LENGTH + 1, SEEK_SET); write(fd, "", 1);` (today `ftruncate` is usual). Accessing past the end of the file → **SIGBUS**.
@@ -37,7 +35,7 @@ The book covers five kinds of IPC: **shared memory**, **mapped memory**, **pipes
 - Sharing through mmap also needs synchronization (semaphores or `fcntl` file locks).
 - Other uses: mapping `/dev/zero` (or `MAP_ANONYMOUS`) gives zero-filled memory that parent and child share after fork; fast file reading.
 
-### Pipes (5.4)
+## Pipes (5.4)
 - **One-way**: `int fds[2]; pipe(fds);` → `fds[0]` is the **read end**, `fds[1]` the **write end**. Data flows in FIFO order. Only usable between **related** processes (create the pipe, then fork; the child inherits the fds).
 - Limited capacity: writing to a full pipe blocks; reading an empty pipe (with a write end still open) blocks. When all write ends are closed, read returns 0 (**EOF**). Writing when all read ends are closed → **SIGPIPE** (or EPIPE).
 - Each process must **close the ends it does not use**. Otherwise the reader never sees EOF (because it still holds a write end itself).
@@ -46,12 +44,12 @@ The book covers five kinds of IPC: **shared memory**, **mapped memory**, **pipes
 - **`popen(command, "r"/"w")`** (listing 5.9): pipe + fork + exec `sh -c command`; with "w" you write to the command's stdin, with "r" you read its stdout. **`pclose`** closes the pipe, waits for the child and returns its wait status. It has the same security risks as system().
 - Writes of at most **PIPE_BUF** bytes (4 KB on Linux) are **atomic**: data from several processes writing at once is not interleaved within such a small write.
 
-### FIFOs (5.4.5)
+## FIFOs (5.4.5)
 - A **named pipe**: a pipe with a name in the filesystem (`ls -l` shows type `p`). **Unrelated** processes can use it too. Create it with the command `mkfifo /tmp/fifo` or the function `mkfifo(path, mode)`.
 - Open it like a normal file: opening for reading blocks until some process opens it for writing, and vice versa. Several processes may write; writes ≤ PIPE_BUF bytes are atomic.
 - Unlike Windows named pipes, Linux FIFOs only work on one machine and are one-way (not client–server).
 
-### Sockets (5.5)
+## Sockets (5.5)
 - A **two-way** channel, usable between processes on the same machine or **over a network**.
 - Parameters of `socket(namespace, style, protocol)`:
   - **Namespace**: `PF_LOCAL`/`PF_UNIX` (same machine, the address is a file path), `PF_INET` (IPv4: IP address + port).

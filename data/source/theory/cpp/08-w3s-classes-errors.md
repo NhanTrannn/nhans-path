@@ -4,27 +4,25 @@ tags: [cpp, w3schools, classes, inheritance, templates, files, exceptions]
 
 # W3Schools C++ (2): classes, inheritance, templates, files, dates, errors
 
-## Theory
-
 Follows the W3Schools C++ tutorial, chapters *C++ Classes* and *C++ Errors*. Labs: `cpp/31_friend_inheritance`, `cpp/32_files`, `cpp/35_input_validation_ctime`.
 
-### OOP, classes and objects
+## OOP, classes and objects
 - OOP vs procedural: data and the functions on it live together; code is easier to reuse and maintain (DRY — "Don't Repeat Yourself").
 - A **class** is a template/blueprint, an **object** is an instance of it. Attributes (data members) and methods (member functions) are the class's **members**.
 - `class MyClass { public: int myNum; string myString; };` — note the `;` after `}`. Create objects: `MyClass myObj;`, access members with `.`.
 
-### Class methods
+## Class methods
 - Defined **inside** the class: `void myMethod() { ... }` (implicitly inline).
 - Defined **outside**: declare inside, then `void MyClass::myMethod() { ... }` with the scope resolution operator `::`.
 - Methods can take parameters and return values like normal functions.
 
-### Constructors
+## Constructors
 - Same name as the class, **no return type** (not even `void`), called automatically when an object is created. Usually `public`.
 - Can take parameters: `Car(string x, string y, int z) { brand = x; ... }`, and can be defined outside: `Car::Car(string x, ...) { ... }`.
 - Constructor overloading: several constructors with different parameter lists; the arguments choose which one runs.
 - If you write no constructor, the compiler generates a default one. If you write any constructor with parameters, the default constructor is **no longer** generated (`Car c;` then fails unless you add `Car() {}` or `Car() = default;`).
 
-### Access specifiers and encapsulation
+## Access specifiers and encapsulation
 | Specifier | Accessible from |
 | --- | --- |
 | `public` | everywhere |
@@ -33,29 +31,29 @@ Follows the W3Schools C++ tutorial, chapters *C++ Classes* and *C++ Errors*. Lab
 - Members of a `class` are `private` by default; members of a `struct` are `public`.
 - Encapsulation: make attributes `private` and expose them through public **getters/setters** (`getSalary()`, `setSalary(int s)`). The setter can validate input, the class can change its internal representation without breaking callers.
 
-### Friend functions
+## Friend functions
 - `friend void displaySalary(Employee emp);` inside the class lets that **non-member** function access private/protected members.
 - Friendship is granted by the class (not taken), is not inherited and not transitive. A whole class can be a friend: `friend class Manager;`.
 - Typical use: `operator<<` that needs private data.
 
-### Inheritance
+## Inheritance
 - `class Car : public Vehicle { ... };` — Car (derived/child) inherits the members of Vehicle (base/parent). Use it to reuse code.
 - **Multilevel**: `class MyChild : public MyClass`, `class MyGrandChild : public MyChild` — the grandchild inherits from both. Construction order: base first (top-down); destruction: reverse.
 - **Multiple**: `class MyChildClass : public MyClass, public MyOtherClass` — bases are constructed in the order they are listed. Two bases with the same member name → ambiguous call, resolve with `MyClass::name`. A shared common base causes the diamond problem (fixed with `virtual` inheritance).
 - Inheritance access: with `public` inheritance public stays public and protected stays protected; `protected` inheritance makes public members protected; `private` inheritance makes both private. Private members of the base are never accessible in the derived class (but they still exist in the object).
 
-### Polymorphism and virtual functions
+## Polymorphism and virtual functions
 - Polymorphism: "many forms" — classes related by inheritance provide their own version of a method (`Animal::animalSound`, `Pig::animalSound`).
 - Without `virtual`, a call through a `Base*`/`Base&` uses the **static** (declared) type → always `Base::f`. With `virtual` in the base, the call uses the **dynamic** (real) type → `Derived::f` (runtime / late binding, via the vtable).
 - `override` (C++11) asks the compiler to check that the function really overrides a virtual one. Pure virtual: `virtual void f() = 0;` → the class becomes **abstract** (cannot be instantiated).
 - A base class used polymorphically needs a `virtual` destructor.
 
-### Templates
+## Templates
 - Function template: `template <typename T> T add(T a, T b) { return a + b; }` — `add<int>(5, 3)`, or deduced: `add(2.5, 1.5)`. `add(2, 2.5)` fails to deduce (int vs double) unless you write `add<double>(2, 2.5)`.
 - Class template: `template <typename T> class Box { T value; ... };` used as `Box<int> b(5);`, `Box<string> s("Hi");`. Multiple parameters: `template <typename T1, typename T2> class Pair`.
 - `typename` and `class` are interchangeable in the template parameter list. Templates are instantiated at compile time; their definitions usually live in headers.
 
-### Files (`<fstream>`)
+## Files (`<fstream>`)
 | Class | Purpose |
 | --- | --- |
 | `ofstream` | create and write to files (default mode truncates) |
@@ -65,24 +63,24 @@ Follows the W3Schools C++ tutorial, chapters *C++ Classes* and *C++ Errors*. Lab
 - Read line by line: `while (getline(MyReadFile, myText)) { cout << myText; }`.
 - Open modes: `ios::app` append, `ios::trunc` erase, `ios::binary`, `ios::ate` start at the end. Check `is_open()` or `if (!file)`; opening a missing file for reading does **not** throw. The destructor closes the file.
 
-### Date and time (`<ctime>`)
+## Date and time (`<ctime>`)
 - `time_t now = time(0);` (or `time(nullptr)`) — seconds since 1 January 1970 (the Unix epoch). `ctime(&now)` → a readable string like `"Wed Oct 28 10:00:00 2026\n"`.
 - `struct tm` holds the fields: `tm_sec`, `tm_min`, `tm_hour`, `tm_mday` (1–31), `tm_mon` (**0–11**), `tm_year` (**years since 1900**), `tm_wday` (0 = Sunday), `tm_yday`, `tm_isdst`.
 - `localtime(&t)` / `gmtime(&t)` convert `time_t` → `tm*`; `mktime(&tm)` converts `tm` → `time_t` and **normalizes** out-of-range fields (32 Jan → 1 Feb) and fills in `tm_wday`; `asctime(&tm)` formats a `tm`; `strftime(buf, size, "%d.%m.%Y", &tm)` formats with specifiers (`%Y %m %d %H %M %S %A %B`).
 - `difftime(end, start)` — the difference in seconds as a `double`. `clock()` — processor time used; divide by `CLOCKS_PER_SEC` to get seconds (to measure performance).
 
-### Errors and debugging
+## Errors and debugging
 - Compile-time errors: syntax errors (missing `;`), type errors, undeclared variables. Runtime errors: dividing by zero, out-of-bounds access, using a deleted pointer. Logic errors: the program runs but gives the wrong result.
 - Undefined behavior: uninitialized variables, out-of-bounds, dangling pointers — anything can happen, including "it works".
 - Debugging: print variable values (`cout`, or `cerr` for errors — unbuffered stderr), check one thing at a time, use a debugger (breakpoints, step, watch), read the warnings (`-Wall`).
 
-### Exceptions
+## Exceptions
 - `try { ... throw value; } catch (type e) { ... }` — `throw` can throw any type: an int (`throw 505;`), a string, or an exception object (`throw runtime_error("...")`).
 - `catch (...)` catches any type of exception and must be last. The first matching `catch` wins (put derived classes before bases).
 - Standard exceptions in `<stdexcept>`: `runtime_error`, `logic_error`, `out_of_range` (thrown by `.at()`), `invalid_argument` (thrown by `stoi("abc")`), all derived from `std::exception` with `.what()`. Catch them by `const &`.
 - An exception not caught anywhere calls `std::terminate` → the program aborts.
 
-### Input validation
+## Input validation
 - `if (cin >> x)` / `cin.fail()` tells whether the input was valid. A failed read sets the fail state and leaves the bad characters in the buffer.
 - The recovery pattern: `while (!(cin >> num)) { cout << "Invalid"; cin.clear(); cin.ignore(10000, '\n'); }` — `clear()` resets the error flags, `ignore()` discards the bad input. Both are needed.
 - Range check in a loop: `do { cin >> n; } while (n < 1 || n > 5);`. Check strings too (`name.empty()`, `isdigit` on each char).

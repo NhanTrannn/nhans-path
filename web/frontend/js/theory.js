@@ -1,7 +1,7 @@
 // Theory: the index (a syllabus of every topic and its sections) and the page of one topic.
 import { $, currentTopic, h, mediaBase, ROOT, saveStore, set, setHash, store, TOPICS } from "./core.js";
 import { md } from "./render.js";
-import { foldGroup, hueStyle, openTopics, renderNav, theoryBanner, topicGroups, topicHue } from "./nav.js";
+import { foldGroup, hueStyle, openTopics, renderNav, subGroups, subKey, theoryBanner, topicGroups, topicHue } from "./nav.js";
 import { startQuiz } from "./quiz.js";
 
 // ---------- theory
@@ -48,11 +48,20 @@ export function showTheoryIndex() {
       h("div", { class: "syl-row" },
         h("span", { class: "no" }, no),
         h("a", { class: "syl-title", href: "#theory/" + t.id, onclick: e => { e.preventDefault(); showTopic(t.id); } }, t.title),
-        h("span", { class: "meta" }, `${secs.length} sections · ${t.questions.length} questions`),
+        h("span", { class: "meta" }, `${secs.length} section${secs.length === 1 ? "" : "s"} · ${t.questions.length} questions`),
         h("span", { class: "rd" + (read ? " yes" : "") }, read ? "✓ read" : "not read"),
         t.questions.length ? h("button", { class: "small", title: "Quiz this topic", onclick: () => quizTopic(t) }, "Quiz") : null),
       secs.length ? h("div", { class: "syl-secs" }, secs.map((s, i) =>
         h("a", { href: "#theory/" + t.id, onclick: e => { e.preventDefault(); showTopic(t.id, String(i)); } }, `${roman(i + 1)}. ${s.title}`))) : null);
+  };
+  // Numbers: 9.1 for a topic or a subfolder of group 9, 9.1.1 for a topic inside that subfolder
+  const numbered = (topics, no) => {
+    let n = 0;
+    return subGroups(topics).map(s => !s.name ? s.topics.map(t => topic(t, `${no}.${++n}`))
+      : h("li", { class: "syl-sub" },
+        h("div", { class: "syl-row" }, h("span", { class: "no" }, `${no}.${++n}`), h("h4", {}, s.name),
+          h("span", { class: "rd" }, `${s.topics.filter(isRead).length}/${s.topics.length} read`)),
+        h("ol", { class: "syl-list" }, s.topics.map((t, i) => topic(t, `${no}.${n}.${i + 1}`)))));
   };
   $("#main").replaceChildren(h("div", { class: "narrow" },
     h("div", { class: "eyebrow" }, `${TOPICS.length} topics · ${nRead} read`),
@@ -67,21 +76,22 @@ export function showTheoryIndex() {
           h("span", { class: "muted" }, `${g.topics.filter(isRead).length}/${g.topics.length} read`),
           h("span", { style: "flex:1" }),
           left ? h("button", { class: "small", onclick: () => showTopic(left.id) }, "Next unread →") : null),
-        h("ol", { class: "syl-list" }, g.topics.map((t, ti) => topic(t, `${gi + 1}.${ti + 1}`))));
+        h("ol", { class: "syl-list" }, numbered(g.topics, String(gi + 1))));
     })));
   $("#main").scrollTop = 0;
 }
 
-// Outline numbering (rules in data/README.md): "### " → I, II…; "#### " → 1, 2… inside it;
+// Outline numbering (rules in data/README.md): "### " → I, II…; "#### " → 1, 2… inside it; "##### " → 1.1, 1.2… inside that;
 // a list right under a "### " counts 1, 2…, a list under a "#### " counts a, b… (nested lists go one level deeper, see CSS)
 const ROMAN = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
 // The number goes in front of the heading; ids "sec-I" / "sec-I-J" are what the sidebar links to
 const label = (el, num, id) => { el.id = id; el.prepend(h("span", { class: "num" }, num)); };
 function numberOutline(body) {
-  let part = 0, sec = 0;
+  let part = 0, sec = 0, sub = 0;
   for (const el of body.children) {
-    if (el.tagName === "H4") { part++; sec = 0; label(el, roman(part), `sec-${part - 1}`); }
-    else if (el.tagName === "H5") { sec++; label(el, String(sec), part ? `sec-${part - 1}-${sec - 1}` : ""); }
+    if (el.tagName === "H4") { part++; sec = sub = 0; label(el, roman(part), `sec-${part - 1}`); }
+    else if (el.tagName === "H5") { sec++; sub = 0; label(el, String(sec), part ? `sec-${part - 1}-${sec - 1}` : ""); }
+    else if (el.tagName === "H6" && sec && el.className !== "deep") el.prepend(h("span", { class: "num" }, `${sec}.${++sub}`));
     else if (el.tagName === "UL" || el.tagName === "OL") el.classList.add(sec ? "lv-alpha" : "lv-num");
   }
 }
@@ -134,6 +144,7 @@ export function showTopic(id, sec) {
   setHash("theory/" + t.id);
   openTopics.add(t.id);
   foldGroup(t.group || "Other", false);   // the topic being read is visible in the sidebar
+  if (t.sub) foldGroup(subKey(t.group || "Other", t.sub), false);
   renderNav();
   const main = $("#main");
   main.replaceChildren(topicPage(t));
@@ -176,7 +187,7 @@ function topicPage(t) {
     h("div", { class: "topic-head" },
       h("div", { class: "crumbs" },
         h("a", { href: "#theory", onclick: e => { e.preventDefault(); showTheoryIndex(); } }, "Theory"), " › ",
-        h("span", {}, t.group), " › ",
+        h("span", {}, t.group), " › ", t.sub ? [h("span", {}, t.sub), " › "] : null,
         h("span", { class: "here" }, t.title)),
       h("div", { class: "title-row" },
         h("h2", {}, t.title),
@@ -186,7 +197,7 @@ function topicPage(t) {
       h("div", { class: "row" },
         t.questions.length ? h("button", { class: "primary small", onclick: () => quizTopic(t) }, `Quiz · ${t.questions.length} questions`) : null,
         st.wrong ? h("button", { class: "small", onclick: () => startQuiz({ topics: [t.id], count: "all", filter: "wrong" }) }, `Redo ${st.wrong} wrong`) : null,
-        h("span", { class: "muted" }, `${outline(t).length} sections · ${st.done}/${st.total} questions done · `,
+        h("span", { class: "muted" }, `${outline(t).length} section${outline(t).length === 1 ? "" : "s"} · ${st.done}/${st.total} questions done · `,
           h("a", { href: `vscode://file${ROOT}/${t.path}` }, "edit in VS Code ↗")))),
     h("div", { class: "card" }, body),
     h("div", { class: "row", style: "margin-top:16px" },

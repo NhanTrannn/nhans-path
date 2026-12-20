@@ -15,7 +15,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web" / "backend"))
 from config import ROOT  # noqa: E402
 from labs import discover  # noqa: E402
-from theory import QID, outline_levels, parse_quiz, topic_files  # noqa: E402
+from theory import QID, outline_levels, parse_quiz, topic_files, topic_id_of  # noqa: E402
 
 
 def quiz_headings(path):
@@ -78,9 +78,12 @@ def check():
     errors, warnings = [], []
     err = lambda where, msg: errors.append(f"{where}: {msg}")
     warn = lambda where, msg: warnings.append(f"{where}: {msg}")
-    seen = {}
+    seen, topics = {}, {}
     for folder, path in topic_files():
         rel = path.relative_to(ROOT)
+        other = topics.setdefault(topic_id_of(folder, path), rel)
+        if other != rel:
+            err(rel, f"same file name as {other}: rename one, names must be unique inside a group")
         text = path.read_text(encoding="utf-8")
         if not re.search(r"^# .+", text, re.M):
             err(rel, "missing the '# Title' line")
@@ -89,6 +92,9 @@ def check():
             src = m.group(1)
             if not re.match(r"[a-z]+:|/", src, re.I) and not (path.parent / unquote(src)).is_file():
                 warn(f"{rel}:{text.count(chr(10), 0, m.start()) + 1}", f"image not found: {src}")
+        old = re.search(r"^## Theory[ \t]*$", text, re.M)
+        if old:
+            warn(f"{rel}:{text.count(chr(10), 0, old.start()) + 1}", "old form: remove '## Theory' and use '## ' for parts, '### ' for sections")
         for line_no, msg, is_error in outline_problems(text):
             (err if is_error else warn)(f"{rel}:{line_no}", msg)
         if "\n## Quiz" not in text:

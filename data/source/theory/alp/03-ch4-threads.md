@@ -4,11 +4,9 @@ tags: [linux, alp, threads, mutex, synchronization]
 
 # ALP ch.4: Threads
 
-## Theory
-
 Follows *Advanced Linux Programming*, chapter 4 "Threads". Labs: `alp/09`, `10`, `11`; see also `linux-thread/*`. The "Threads and synchronization" topic above gives an overview of race conditions and deadlock.
 
-### Creating threads (4.1)
+## Creating threads (4.1)
 - A thread runs inside a process and **shares** memory, fds, the environment... with the process's other threads; each thread has its **own stack and registers**. Header `<pthread.h>`, compile/link with `-pthread` (the book uses `-lpthread`).
 - `pthread_create(&thread_id, attr, thread_function, arg)`: the thread function has the form `void *f(void *)`. pthread functions return **0 or an error code** (they do not use errno).
 - **Passing data**: only one `void *` pointer → pack several parameters into a struct (listing 4.2, `struct char_print_parms`). The memory arg points to must **stay alive** while the thread uses it: the classic bug is passing a struct on main's stack and letting main return before the thread is done.
@@ -17,7 +15,7 @@ Follows *Advanced Linux Programming*, chapter 4 "Threads". Labs: `alp/09`, `10`,
 - `pthread_self()` returns the current thread's ID; compare two IDs with **`pthread_equal`** (not `==`).
 - **Attributes** (`pthread_attr_t`): `pthread_attr_init`, `pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED)`, `pthread_attr_destroy`. A **joinable** thread (the default) keeps its resources after it ends until it is joined (like a zombie). A **detached** thread cleans up by itself and cannot be joined. `pthread_detach(thread)` makes a thread detached.
 
-### Thread cancellation (4.2)
+## Thread cancellation (4.2)
 - `pthread_cancel(thread)` requests cancellation; a cancelled thread returns **`PTHREAD_CANCELED`** to pthread_join. A cancelled thread must still be joined (unless detached).
 - Three states:
   - **Asynchronously cancelable**: may be cancelled at any instruction (`pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, ...)`). Dangerous, since it may be cancelled in the middle of an allocation or while holding a lock.
@@ -25,14 +23,14 @@ Follows *Advanced Linux Programming*, chapter 4 "Threads". Labs: `alp/09`, `10`,
   - **Uncancelable**: `pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old)`; cancellation requests stay pending until it is re-enabled. Used to protect a **critical section** that must not stop halfway (listing 4.6: transferring money between two accounts).
 - The book's advice: avoid cancelling threads when possible; instead tell the thread to exit by itself.
 
-### Thread-specific data (4.3)
+## Thread-specific data (4.3)
 - **Thread-specific data**: each thread has its own copy of a "global variable". `pthread_key_create(&key, destructor)` creates the key (once), `pthread_setspecific(key, value)` and `pthread_getspecific(key)` set/get the calling thread's value. A thread that set nothing gets NULL. Listing 4.7: each thread logs to its own file `thread<id>.log`.
 - The key's **destructor** runs automatically when a thread ends (for non-NULL values), even if the thread was cancelled.
 - (C11/GCC also offer the simpler `__thread`/`_Thread_local`; see lab `linux-thread/08_thread_local`.)
 - **Cleanup handlers**: `pthread_cleanup_push(func, arg)` and `pthread_cleanup_pop(execute)` must be **paired in the same block** (they are macros). The handler runs if the thread is cancelled or calls pthread_exit between push and pop. `pop(1)` removes and runs the handler; `pop(0)` only removes it. Used to free memory or unlock a mutex on cancellation.
 - **C++**: `pthread_exit` does not guarantee that destructors of local objects run. The book recommends throwing a special exception, catching it in the outermost thread function and only then calling pthread_exit, so the stack unwinds properly (listing 4.9).
 
-### Synchronization and critical sections (4.4)
+## Synchronization and critical sections (4.4)
 - **Race condition**: the result depends on the order threads run in. The book's example is a job queue where two threads take the same job, or one thread takes a job another thread just freed.
 - **Mutex** (MUTual EXclusion): `pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;` or `pthread_mutex_init(&m, &attr)`. `pthread_mutex_lock` (blocks if already locked), `pthread_mutex_unlock`. Keep critical sections as short as possible.
 - The book's three kinds of mutex:
@@ -45,12 +43,12 @@ Follows *Advanced Linux Programming*, chapter 4 "Threads". Labs: `alp/09`, `10`,
 - **Condition variables**: wait for a condition without burning CPU. `pthread_cond_wait(&cond, &mutex)` **releases the mutex and sleeps in one atomic step**; when woken it re-acquires the mutex before returning. `pthread_cond_signal` wakes one thread, `pthread_cond_broadcast` wakes all. Always re-check the condition in a **while loop** after waking. The thread setting the condition must hold the mutex while changing the flag and signaling (listing 4.14, `thread_flag`).
 - **Deadlock with two threads**: each holds one lock and waits for the other's. Prevention: every thread takes the locks in **the same order**. Deadlock can also happen between a process and its signal handler.
 
-### GNU/Linux thread implementation (4.5)
+## GNU/Linux thread implementation (4.5)
 - The book (2001, the **LinuxThreads** library): each thread is a **separate process** created with the **`clone`** system call, sharing the address space. So each thread has a different PID (`getpid` differs, `ps` shows several lines), plus an extra "manager thread". Signals from outside usually go to the main thread's process; to signal one specific thread use **`pthread_kill(thread, sig)`**.
 - Today (**NPTL**, since kernel 2.6): all threads of a process share **the same PID** (the thread group ID); each thread has its own TID (`gettid()`, `ps -L`, `/proc/PID/task/`). There is no manager thread. A signal sent to the process is delivered to any one thread that does not block it. `clone` is still used underneath.
 - `clone` is the general form of fork and pthread_create: it chooses which resources are shared (memory, fds, signal handlers...). Ordinary programs should not call it directly.
 
-### Processes vs. threads (4.6)
+## Processes vs. threads (4.6)
 - All threads of a program must run **the same executable**; a child process can exec a different program.
 - A misbehaving thread (a bad pointer) can **crash the whole process**; a misbehaving child process does not affect other processes → processes are safer.
 - Creating a thread is faster than fork (no page tables to copy...). Sharing data between threads is easier but needs synchronization; processes need IPC.

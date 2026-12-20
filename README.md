@@ -83,8 +83,8 @@ npm start       # the same, if Node/npm is installed
 Other npm commands: `npm run build` (= make), `npm run clean`, `npm run check`, `npm run lab linux-process/01_fork_count` (= make run T=...).
 - **Labs**: pick a topic (labs are grouped like the theory and quiz pages), then in each lab predict the output → build & run it right in the browser (a real terminal: Ctrl+C/Ctrl+Z/stdin/kill/ps) → compare your prediction with the real output → read the answer and self-grade.
 - **Overview**: where to continue (last topic/section read, last lab), the topics with the most wrong answers, progress by group, and an exam date you can set (the countdown shows in the top bar).
-- **Theory**: summaries in 22 topics (including a "Tricky questions" trap list), read from `data/source/theory/`; the index lists every topic with its sections, and the sidebar shows the sections of the topic being read.
-- **Quiz**: 631 questions with explanations, grouped like the theory (C, C++, Linux, ALP, …); click a topic to answer all of its questions, mix all topics, review the ones you got wrong, or take a 20-question mock exam.
+- **Theory**: summaries in 24 topics (including a "Tricky questions" trap list), read from `data/source/theory/`; the index lists every topic with its sections, and the sidebar shows the sections of the topic being read.
+- **Quiz**: 647 questions with explanations, grouped like the theory (C, C++, Linux, ALP, …); click a topic to answer all of its questions, mix all topics, review the ones you got wrong, or take a 20-question mock exam.
 - **Search** (box in the top bar, or press `/`): labs, theory sections and quiz questions at once, filter by kind or tag.
 - **Layout**: the top bar also has a sidebar toggle, **Resume** (back to the last section or lab you opened), the exam countdown and the text size (A− / A+). Drag the sidebar's edge to resize it (double-click resets). Everything is scaled up a little on wide screens; these settings are kept in your browser.
 - Only needs Python 3 (the one that ships with Ubuntu, or python.org on Windows); nothing else to install. Progress is stored in your browser.
@@ -254,3 +254,5 @@ Following the W3Schools C++ tutorial (https://www.w3schools.com/cpp/):
 - `build-kernel/` build, link & debug · kernel & embedded
 - `design-patterns/` GoF + J2EE patterns
 - `tricky/` short trick questions across C, C++ and Linux
+- `aws-mla-c02/` AWS MLA-C02 course: SageMaker
+- `mathematics/` linear algebra: geometric vectors

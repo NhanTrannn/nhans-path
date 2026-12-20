@@ -67,6 +67,21 @@ The folder is the group (`c`, `cpp`, `linux`, `alp`, `build-kernel`, `design-pat
 `web/backend/config.py`), the `NN-` prefix the order. The topic id is `<group>/<topic>` without the prefix, e.g. `linux/thread-sync`,
 so renumbering a file does not lose anything.
 
+A group may have subfolders, shown as a level between the group and its topics:
+
+```
+mathematics/                        Mathematics
+├── images/
+└── linear-algebra/                   Linear Algebra        name made from the folder name (01- prefix: order only)
+    ├── 01-geometric-vectors.md         Geometric vectors   the "# " title of the file
+    └── 02-matrices.md                    I. … II. …        its "## " parts
+```
+
+A folder name with a capital letter or a space is shown as it is (`AWS Basics/`). The subfolder is not part of the id
+(`mathematics/geometric-vectors`), so a file can be moved inside its group without losing progress;
+file names must be unique inside a group (`make check` reports it). A moved file needs its image paths updated:
+`../images/name.png` for an `images/` folder one level up.
+
 ```markdown
 ---
 tags: [linux, threads, mutex]
@@ -114,10 +129,11 @@ mean renumbering everything by hand):
 ### Cancellation                    →    2. Cancellation
 ```
 
-`#` is the title of the topic: use it once. Deeper headings (`####`, `#####`) work but are not numbered or listed.
+`#` is the title of the topic: use it once. A `####` inside a section is numbered
+1.1, 1.2… but not listed in the sidebar; `#####` has no number.
 
-**Older files** have a `## Theory` line after the title and use one `#` more: `###` for a part, `####` for a section. Both
-forms give the same page; keep to one of them inside a file (a `## ` heading other than `## Theory` selects the new form).
+Every file uses this form. The old one (a `## Theory` line after the title, then `###` for a part and `####` for a section)
+is still read, e.g. in personal notes, but `make check` warns about it.
 
 - Start each point with the **key term in bold**, then the explanation: `- **Detached thread**: cleans up by itself…`.
 - Tables and code blocks can go anywhere; they are not numbered.
@@ -125,6 +141,9 @@ forms give the same page; keep to one of them inside a file (a `## ` heading oth
   nested lists and quotes, `---` rules, tables with alignment (`:-:`, `--:`), links, and formulas `$x^2$` / `$$…$$`. Differences:
   a line break in a paragraph is kept, and the only HTML tags are `<br> <u> <sub> <sup> <kbd> <mark>` (others show as text).
   To show a special character as it is, write `\*`, `\$`, or `\|` inside a table.
+- Definitions, theorems, notes: a quote that starts with bold text ending in `.` or `:` is set off in the accent color:
+  `> **Definition (vector).** A vector is…`. No space before the closing `**`, and an empty line after the quote.
+- `✅` and `❌` show as plain ✓ and ✗ in the colors of the page.
 - Images: put the file in an `images/` folder next to the markdown file and write `![caption](images/name.png)`
   (png, jpg, gif, webp or svg). The path is relative to the markdown file, so VS Code's preview shows it too.
   Avoid spaces in file names (or write them as `%20`). `make check` warns when an image file is missing.

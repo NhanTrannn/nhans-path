@@ -4,11 +4,9 @@ tags: [cpp, w3schools, stl, containers, iterators, algorithms]
 
 # W3Schools C++ (3): data structures and the STL
 
-## Theory
-
 Follows the W3Schools C++ tutorial, chapter *C++ Data Structures* (and the `<vector>` / `<algorithm>` references). Lab: `cpp/33_containers`.
 
-### The STL
+## The STL
 - The Standard Template Library has three parts: **containers** (store data), **iterators** (access the elements), **algorithms** (sort, search, …, on iterator ranges). Containers are templates: `vector<int>`, `map<string, int>`.
 - Each container has its own header: `<vector>`, `<list>`, `<stack>`, `<queue>` (also `priority_queue`), `<deque>`, `<set>`, `<map>`; algorithms in `<algorithm>` (and `<numeric>` for `accumulate`).
 
@@ -22,42 +20,42 @@ Follows the W3Schools C++ tutorial, chapter *C++ Data Structures* (and the `<vec
 | `set` | sorted | **no** | iterate, `count`, `find` | unique sorted values |
 | `map` | sorted by key | **no** duplicate keys | `[key]`, `.at(key)` | key → value lookup |
 
-### vector
+## vector
 - `vector<string> cars = {"Volvo", "BMW", "Ford"};` — a resizable array. `cars[0]` (no check), `cars.at(0)` (throws `out_of_range`), `front()`, `back()`.
 - `push_back(x)` adds at the end, `pop_back()` removes the last element, `size()`, `empty()`, `clear()`, `insert(it, x)`, `erase(it)`.
 - Loop: `for (int i = 0; i < cars.size(); i++)`, or `for (string car : cars)`.
 - Elements are contiguous; adding past the capacity reallocates (old iterators/pointers become invalid). Inserting at the front/middle is slow (shifts elements).
 
-### list
+## list
 - A doubly linked list: `push_front`, `push_back`, `pop_front`, `pop_back`, `front()`, `back()`, `size()`, `empty()`.
 - **No** `[]` or `.at()` — you must iterate. Inserting/erasing anywhere is fast once you have an iterator, and other iterators stay valid. Sort with `l.sort()` (`std::sort` needs random access).
 
-### stack and queue (container adapters)
+## stack and queue (container adapters)
 - `stack<string> s;` — `push(x)` adds on top, `top()` reads the top, `pop()` removes it (returns nothing), `size()`, `empty()`. Last In, First Out.
 - `queue<string> q;` — `push(x)` adds at the back, `front()` the oldest element, `back()` the newest, `pop()` removes the front. First In, First Out.
 - Adapters have no iterators: you cannot loop over them with a range-for and cannot access elements by index. You also cannot initialize them with a list `{...}` in the W3Schools style; push the elements one by one.
 
-### deque
+## deque
 - "Double-ended queue": `push_front`, `push_back`, `pop_front`, `pop_back`, `front()`, `back()`, and indexing `[i]` / `.at(i)`. Unlike a list it supports random access; unlike a vector, adding at the front is fast.
 
-### set
+## set
 - `set<string> cars = {"Volvo", "BMW", "Ford", "BMW"};` → stored **sorted** and **unique**: BMW Ford Volvo.
 - `insert(x)` (ignored if already present; returns `pair<iterator, bool>`), `erase(x)`, `count(x)` (0 or 1), `find(x)`, `size()`, `empty()`, `clear()`.
 - Elements cannot be changed in place (they are keys). Descending order: `set<int, greater<int>>`. `multiset` allows duplicates, `unordered_set` is hashed and unsorted.
 
-### map
+## map
 - `map<string, int> people = {{"John", 32}, {"Adele", 45}};` — key/value pairs sorted by key, unique keys.
 - `people["John"]` reads or **creates**: a missing key is inserted with a default value (0, ""), so `m[key]` can grow the map. `people.at("John")` throws `out_of_range` if missing. `insert({"Bo", 20})` does not overwrite an existing key; `m[key] = v` does.
 - `erase(key)`, `count(key)`, `find(key)`, `size()`, `empty()`. Loop: `for (auto p : people) cout << p.first << p.second;` (or `auto [name, age]` in C++17).
 - Descending keys: `map<string, int, greater<string>>`. `unordered_map` is hashed (average O(1)), `map` is a balanced tree (O(log n)).
 
-### Iterators
+## Iterators
 - An iterator points to an element: `vector<string>::iterator it;` (or `auto it`). `begin()` → the first element, `end()` → **one past the last** (never dereference it). `*it` reads the element, `++it` moves on.
 - Loop: `for (auto it = v.begin(); it != v.end(); ++it) cout << *it;`. Reverse: `rbegin()`/`rend()`. For a map, `it->first` / `it->second`.
 - Erasing while iterating: `it = v.erase(it);` (erase returns the next valid iterator); do not `++it` after an erase.
 - Iterators make algorithms container-independent: the same `find`/`sort` works on any range `[first, last)`.
 
-### Algorithms (`<algorithm>`)
+## Algorithms (`<algorithm>`)
 - `sort(v.begin(), v.end());` ascending; `sort(v.rbegin(), v.rend());` or `sort(..., greater<int>())` descending; sort part of a range: `sort(v.begin() + 1, v.end())`.
 - `find(first, last, value)` → an iterator to the element or `last` if not found. `binary_search` (on a **sorted** range) → `bool`. `upper_bound` / `lower_bound` on sorted ranges.
 - `min_element` / `max_element` → iterators (dereference them). `count`, `count_if`, `reverse`, `fill`, `copy`, `replace`, `for_each`, `transform`, `accumulate` (`<numeric>`).

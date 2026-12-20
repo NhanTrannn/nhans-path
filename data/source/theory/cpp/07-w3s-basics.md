@@ -4,23 +4,21 @@ tags: [cpp, w3schools, types, arrays, structs, pointers, functions]
 
 # W3Schools C++ (1): basics, arrays, structs, pointers, functions
 
-## Theory
-
 Follows the W3Schools C++ tutorial (https://www.w3schools.com/cpp/), chapters *C++ Tutorial* and *C++ Functions*. Labs: `cpp/30_struct_memory`, `cpp/34_namespaces_scope`.
 
-### Syntax and output
+## Syntax and output
 - Minimal program: `#include <iostream>`, `using namespace std;`, `int main() { cout << "Hello World!"; return 0; }`. Every statement ends with `;`. C++ ignores whitespace; one statement may span several lines.
 - `cout << ` prints; several `<<` can be chained. `cout` does **not** add a newline: use `"\n"` or `endl` (`endl` also flushes the buffer).
 - Escape sequences: `\n` newline, `\t` tab, `\\` backslash, `\"` double quote, `\'` single quote.
 - Comments: `// single line`, `/* multi-line */`.
 
-### Variables, identifiers, constants
+## Variables, identifiers, constants
 - Declaration: `type name = value;`. Several at once: `int x = 5, y = 6, z = 50;`, or the same value: `int x, y, z; x = y = z = 50;`.
 - Identifiers: letters, digits and `_`; must start with a letter or `_`; case-sensitive (`myVar` ≠ `myvar`); no spaces; reserved words (`int`, `class`, …) are not allowed.
 - `const int minutesPerHour = 60;` — read-only, **must** be initialized when declared.
 - User input: `cin >> x;` reads one whitespace-separated value; `getline(cin, s);` reads a whole line.
 
-### Data types and `auto`
+## Data types and `auto`
 | Type | Size (typical) | Notes |
 | --- | --- | --- |
 | `bool` | 1 byte | `true`/`false`, prints as `1`/`0` (use `boolalpha` to print words) |
@@ -33,13 +31,13 @@ Follows the W3Schools C++ tutorial (https://www.w3schools.com/cpp/), chapters *C
 - Scientific notation: `float f = 35e3; double d = 12E4;`.
 - `auto x = 5;` deduces the type from the initializer (C++11): `5` → `int`, `5.0` → `double`, `'a'` → `char`, `"hi"` → `const char*` (not `string`!), `true` → `bool`. A variable declared with `auto` **must** be initialized and keeps that type.
 
-### Operators
+## Operators
 - Arithmetic `+ - * / % ++ --`; integer division truncates (`5 / 2 == 2`); `%` needs integers.
 - Assignment `= += -= *= /= %= &= |= ^= >>= <<=`.
 - Comparison `== != > < >= <=` returns `bool` (prints 1/0). Logical `&&`, `||`, `!` with short-circuit evaluation.
 - Precedence (high → low): `()` → `* / %` → `+ -` → `< <= > >=` → `== !=` → `&&` → `||` → `=`. When in doubt, use parentheses.
 
-### Strings (`<string>`)
+## Strings (`<string>`)
 - Concatenation with `+` or `.append()`. `"Hello " + "World"` (two literals) does **not** compile; at least one side must be a `string`.
 - Numbers and strings: `"10" + "20"` concatenation of strings gives `"1020"`; `10 + 20` is `30`. Adding a number to a `string` with `+` does not compile (use `to_string`).
 - Length: `.length()` or `.size()` (same thing). Access: `s[0]`, `s.at(0)` (checked), `s.front()`, `s.back()`; modify with `s[0] = 'J'`.
@@ -47,43 +45,43 @@ Follows the W3Schools C++ tutorial (https://www.w3schools.com/cpp/), chapters *C
 - "Omitting namespace": without `using namespace std;` you write `std::string`, `std::cout`.
 - C-style strings: `char greeting[] = "Hello";` — a `char` array ending with `'\0'` (6 bytes for 5 letters). Functions in `<cstring>`: `strlen`, `strcpy`, `strcat`, `strcmp`.
 
-### Math (`<cmath>`)
+## Math (`<cmath>`)
 - `max(x, y)`, `min(x, y)` (from `<algorithm>`/`<iostream>`), `sqrt`, `cbrt`, `pow(x, y)` (returns a double), `abs`, `fabs`, `round` (halfway away from zero: `round(2.5) == 3`, `round(-2.5) == -3`), `ceil` (up), `floor` (down), `trunc` (toward zero), `log` (natural), `log10`, `exp`, `sin/cos/tan` (radians), `hypot`, `fmod`.
 
-### Booleans, conditions, switch
+## Booleans, conditions, switch
 - A boolean expression returns 1 (true) or 0 (false). Any non-zero number is true in a condition.
 - `if / else if / else`; short-hand: `variable = (condition) ? expressionTrue : expressionFalse;`.
 - `switch (expression) { case 1: ...; break; default: ...; }` — the expression must be an integer, `char` or `enum` (not `string`, not `double`). Without `break`, execution falls through to the next case. `default` runs when no case matches, and needs no `break` if it is last.
 
-### Loops, break, continue
+## Loops, break, continue
 - `while (cond) { }` checks first; `do { } while (cond);` runs the body at least once (note the `;`).
 - `for (init; cond; step) { }`; nested loops: the inner loop runs completely for each outer iteration.
 - Range-based ("foreach") loop: `for (int x : arr) { }` — `x` is a **copy**; use `int &x` to modify, `const auto &x` to read large elements without copying.
 - `break` leaves the innermost loop (or `switch`); `continue` skips to the next iteration of the innermost loop.
 
-### Arrays
+## Arrays
 - `string cars[4] = {"Volvo", "BMW", "Ford", "Mazda"};` — fixed size, index from 0. Omit the size and it is deduced: `int n[] = {1, 2, 3};`. Fewer initializers than the size → the rest are 0.
 - Size: `sizeof(arr)` returns **bytes**; the element count is `sizeof(arr) / sizeof(arr[0])`. This only works on the real array, not on a pointer/parameter.
 - Multidimensional: `string letters[2][4] = {{"A","B","C","D"},{"E","F","G","H"}};` — `letters[0][2]` is `"C"`. Loop with nested for loops.
 - Out-of-range access is **not** checked (undefined behavior); use `std::vector` or `std::array::at` when you need checks.
 
-### Structures and enums
+## Structures and enums
 - `struct { int myNum; string myString; } myStructure;` — an anonymous struct declaring a variable; `struct car { string brand; int year; };` — a named struct you can reuse: `car myCar1;`. Members are accessed with `.` (`->` through a pointer).
 - A struct groups variables of **different** types (an array holds one type). In C++ `struct` members are `public` by default (`class`: `private`).
 - `enum Level { LOW, MEDIUM, HIGH };` — values start at 0 and increase by 1; you can assign values (`LOW = 25`); the next unassigned one is previous + 1. Commonly used with `switch`.
 
-### References and pointers
+## References and pointers
 - A reference is an alias: `string &meal = food;` — must be initialized, cannot be null, cannot be reseated (`meal = other;` copies the value of `other` into `food`).
 - `&food` (in an expression) gives the memory address (printed in hexadecimal, e.g. `0x6dfed4`).
 - A pointer stores an address: `string *ptr = &food;`. `*ptr` dereferences (gets/sets the value); in a declaration `*` creates a pointer. Changing `*ptr = "Hamburger";` changes `food`.
 - `nullptr` (C++11) is the null pointer; dereferencing it is undefined behavior.
 
-### Memory management
+## Memory management
 - Stack (automatic) memory: local variables, freed automatically at the end of the scope. Heap (dynamic) memory: `new`, lives until `delete`.
 - `int *p = new int(5); delete p;` and `int *arr = new int[n]; delete[] arr;` — mixing them up is undefined behavior. Forgetting `delete` = a **memory leak**; using memory after `delete` = **dangling pointer** (set it to `nullptr`).
 - Use `new` when the size is only known at run time or the object must outlive its scope; prefer smart pointers (`unique_ptr`, `shared_ptr`) or containers in modern C++.
 
-### Functions
+## Functions
 - Declaration (prototype) `void myFunction();` before `main`, definition after it — or define before use. Calling an undeclared function is a compile error.
 - Parameters vs arguments: parameters are in the definition, arguments are the values passed. Default parameter: `void f(string country = "Norway")` — default parameters must be at the **end** of the list.
 - `return` sends a value back; a `void` function returns nothing.
@@ -93,7 +91,7 @@ Follows the W3Schools C++ tutorial (https://www.w3schools.com/cpp/), chapters *C
 - Recursion: a function calling itself, with a base case to stop (`sum(k) = k + sum(k - 1)`, `sum(0) = 0`). Without a base case → infinite recursion → stack overflow.
 - Lambda: `[capture](parameters) { body }`. `auto message = []() { cout << "Hi"; };` — `[x]` captures a copy, `[&x]` a reference, `[=]` everything by copy, `[&]` everything by reference. Lambdas can be passed to functions (`std::function<void()>`) and used with algorithms.
 
-### Namespaces, random numbers
+## Namespaces, random numbers
 - `namespace MyNamespace { int x = 42; }` → `MyNamespace::x`. `using namespace MyNamespace;` imports every name (risk of ambiguity). Namespaces can be nested and aliased: `namespace BL = Bosch::Lab;`.
 - `rand()` (`<cstdlib>`) returns 0 … `RAND_MAX` (≥ 32767). `rand() % 101` gives 0–100, `rand() % 6 + 1` gives 1–6. Without `srand(time(0))` (`<ctime>`) the sequence is the same every run. Modern C++: `<random>` (`std::mt19937`, `uniform_int_distribution`).
 

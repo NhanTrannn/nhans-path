@@ -52,7 +52,7 @@ function groupSection(g, go) {
   const row = t => {
     const s = qStats(t.questions), start = () => go({ topics: [t.id] });
     return h("tr", { class: "go", tabindex: "0", onclick: start, onkeydown: e => { if (e.key === "Enter") start(); } },
-      h("td", {}, t.title),
+      h("td", {}, t.sub ? h("span", { class: "muted" }, t.sub + " › ") : null, t.title),
       h("td", { class: "num" }, String(s.total)),
       h("td", { class: "num" }, s.done ? String(s.done) : "—"),
       h("td", { class: "num hide-sm" }, s.done ? `${Math.round(100 * (s.done - s.wrong) / s.done)}%` : "—"),

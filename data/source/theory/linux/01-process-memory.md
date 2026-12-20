@@ -4,14 +4,12 @@ tags: [linux, processes, fork, memory, scheduling]
 
 # Processes, virtual memory and scheduling
 
-## Theory
-
-### Processes and threads
+## Processes and threads
 - **Program**: a file on disk. **Process**: a running program with its own address space, PID, fd table and bookkeeping in the **PCB** (Linux: `task_struct`).
 - States (`ps` STAT column): **R** running/runnable, **S** interruptible sleep, **D** uninterruptible sleep (usually waiting for I/O), **T** stopped, **Z** zombie. Extra flags: `+` foreground group, `s` session leader, `l` multithreaded, `<` high priority, `N` low priority.
 - Five-state model: New → Ready → Running → Waiting (Blocked) → Terminated.
 
-### Creating and ending processes
+## Creating and ending processes
 - `fork()`: returns 0 in the child, the child's PID in the parent, -1 on error. The child is a copy (copy-on-write) and inherits fds, signal handlers, environment variables and cwd. n consecutive forks → 2ⁿ processes.
 - `exec*()`: replaces the program in the current process, keeping the PID and fds (except fds with `FD_CLOEXEC`). Only returns on error. Suffixes: **l** argument list, **v** array, **p** search PATH, **e** pass an environment.
 - `wait()/waitpid()`: wait for a child to finish and get its status (`WIFEXITED`, `WEXITSTATUS`, `WIFSIGNALED`, `WTERMSIG`).
@@ -19,7 +17,7 @@ tags: [linux, processes, fork, memory, scheduling]
 - **Zombie**: the child has died but the parent has not called `wait` → it still holds an entry (PID) in the process table. **Orphan**: the parent died first → the child is adopted by init/systemd (or a subreaper).
 - The exit code is only 8 bits (0–255); killed by signal n → the shell reports 128 + n.
 
-### Virtual memory
+## Virtual memory
 - Each process has its own virtual address space; the MMU translates virtual → physical addresses through the **page table**, cached in the **TLB**. Pages are usually 4 KiB.
 - **Page fault**: accessing a page that is not in RAM → the kernel loads it (minor: the page is already in RAM but not mapped; major: it must be read from disk). Accessing an invalid address → SIGSEGV.
 - **Swap**: moving rarely used pages to disk. **Thrashing**: constant swapping that makes the system crawl.
@@ -28,14 +26,14 @@ tags: [linux, processes, fork, memory, scheduling]
 - User space / kernel space: user programs enter the kernel through **system calls** (a CPU mode switch, e.g. the `syscall` instruction on x86_64). Interrupts and exceptions also enter the kernel.
 - Fragmentation: **external** (enough free memory in total, but not contiguous — paging solves it), **internal** (allocating more than needed inside a block/page).
 
-### Scheduling
+## Scheduling
 - Context switch: save registers and PC (and switch page tables if it is another process) → it has a cost; switching between threads of the same process is cheaper.
 - Algorithms: FCFS, SJF (optimal average waiting time, needs to know job lengths), Round Robin (time slice), Priority (can starve → aging), Multilevel feedback queue.
 - Preemptive (the OS can interrupt a task) vs non-preemptive (tasks yield on their own).
 - Linux: CFS for normal tasks (`nice` from -20 to 19, lower = higher priority); real-time `SCHED_FIFO`, `SCHED_RR` (priority 1–99) always run before normal tasks. Linux 6.6+ replaced CFS with EEVDF.
 - **Priority inversion**: a high-priority task waits for a lock held by a low-priority task while a medium-priority task hogs the CPU. Fixes: priority inheritance, priority ceiling (the Mars Pathfinder incident).
 
-### Useful commands
+## Useful commands
 `ps -ef`, `ps aux`, `ps -o pid,ppid,stat,cmd`, `pstree -p`, `top`/`htop`, `kill`, `nice`/`renice`, `jobs`/`fg`/`bg`, `&`, `nohup`, `/proc/<pid>/` (status, maps, fd, cmdline), `strace` (shows system calls), `free -h`, `vmstat`.
 
 ## Quiz

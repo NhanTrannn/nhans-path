@@ -4,14 +4,12 @@ tags: [kernel, embedded, drivers]
 
 # Linux kernel and embedded systems
 
-## Theory
-
-### Architecture
+## Architecture
 - **Monolithic kernel** (Linux): scheduler, memory management, filesystems and drivers all run in kernel space → fast, but a driver bug can bring the whole system down. Linux supports **loadable modules** that are inserted/removed at run time.
 - **Microkernel** (QNX, seL4): keeps only the minimum in the kernel; drivers/services run in user space → more stable and secure, slower because of IPC.
 - User space ↔ kernel space via system calls; the kernel cannot use libc (`printk` instead of `printf`, `kmalloc` instead of `malloc`).
 
-### Kernel modules
+## Kernel modules
 ```c
 #include <linux/module.h>
 static int __init hello_init(void) { pr_info("hello\n"); return 0; }
@@ -22,23 +20,23 @@ MODULE_LICENSE("GPL");
 - Built with Kbuild (`obj-m += hello.o`, `make -C /lib/modules/$(uname -r)/build M=$PWD modules`) → `hello.ko`.
 - `insmod` loads (no dependency handling), `modprobe` loads with dependencies, `rmmod` removes, `lsmod` lists (= `/proc/modules`), `modinfo` shows information, `dmesg` shows the kernel log. Module parameters: `module_param`.
 
-### Device drivers
+## Device drivers
 - **Character device**: byte-stream access (serial ports, sensors, `/dev/ttyS0`). **Block device**: fixed-size block access with caching (disks, `/dev/sda`). **Network device**: no file in /dev (`eth0`).
 - A device file has a **major number** (selects the driver) and a **minor number** (selects the specific device). `mknod`, `ls -l /dev`.
 - A char driver implements `struct file_operations`: `open`, `release`, `read`, `write`, `unlocked_ioctl`, `mmap`. Data exchanged with user space must go through `copy_to_user`/`copy_from_user`.
 - The device tree (`.dts` → `.dtb`) describes the hardware to the kernel on ARM instead of hard-coding it.
 
-### Interrupts
+## Interrupts
 - An ISR must be **short**, must not sleep (no mutex, no `kmalloc(GFP_KERNEL)`, no `copy_to_user`), returns nothing to anyone and takes no arbitrary parameters.
 - Split into a **top half** (the ISR, urgent work: acknowledge the interrupt, grab the data) and a **bottom half** (deferred work: softirq, tasklet, **workqueue** — workqueues run in process context and may sleep; threaded IRQs).
 - Polling vs interrupts: polling is simple but wastes CPU; interrupts are efficient when events are rare. DMA: the device copies data straight into RAM and the CPU only gets an interrupt when it is done.
 - Synchronizing with an ISR: disable local interrupts, `spin_lock_irqsave`. Variables shared with an ISR are declared `volatile` (on bare metal).
 
-### Kernel memory
+## Kernel memory
 - `kmalloc` (physically contiguous, small, suitable for DMA), `vmalloc` (virtually contiguous only, for large areas), `GFP_KERNEL` (may sleep) vs `GFP_ATOMIC` (never sleeps, used in interrupts).
 - The kernel stack is small (usually 8–16 KiB) → never put large arrays on it.
 
-### Embedded and RTOS
+## Embedded and RTOS
 - **Real-time**: meeting the **deadline** matters as much as the right result. Hard real-time (a missed deadline = failure, e.g. airbags, ABS brakes), soft real-time (a missed deadline degrades quality, e.g. video). Metrics: latency, jitter, determinism.
 - RTOS (FreeRTOS, Zephyr, QNX, AUTOSAR OS): fixed-priority preemptive scheduler, tasks, queues, semaphores, mutexes with priority inheritance, timers. Linux is usually not hard real-time (the PREEMPT_RT patch set has been in mainline since 6.12).
 - Bare metal: a `while(1)` loop + interrupts, no OS.

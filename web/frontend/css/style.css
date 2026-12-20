@@ -11,7 +11,7 @@
   --side: #efede6; --side-2: #e5e2d8; --side-line: #d8d4c9; --side-text: #2b2a26; --side-muted: #6c695f; --side-on: #fffffd;
   --term-bg: #1c1c1e; --term-bar: #262628; --term-line: #3a3a3d; --term-text: #e4e2dc; --term-sys: #9fb7d8; --term-muted: #8f8c85; --term-err: #e3968c;
   --code-bg: #faf9f5; --kw: #1d4a87; --str: #2e6b3f; --com: #7c786f; --num: #94430f; --pre: #7a5300;
-  --radius: 4px;
+  --radius: 4px; --img-dim: 1;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", "DejaVu Sans Mono", monospace;
@@ -25,7 +25,7 @@
     --ok-bg: #1a2a1e; --bad-bg: #301d1b; --warn-bg: #2c2516;
     --head: #0f1c33; --head-2: #172a4a; --head-line: #23385d; --head-text: #e6eaf2; --head-muted: #98a4bb; --head-mark: #c9a85a;
     --side: #181817; --side-2: #222220; --side-line: #2e2d2a; --side-text: #dcd8cf; --side-muted: #96928a; --side-on: #262523;
-    --code-bg: #181817; --kw: #92b3e3; --str: #a2c698; --com: #8b877d; --num: #dfa47c; --pre: #d5b36e;
+    --code-bg: #181817; --kw: #92b3e3; --str: #a2c698; --com: #8b877d; --num: #dfa47c; --pre: #d5b36e; --img-dim: .86;
     color-scheme: dark;
   } }
 :root[data-theme="dark"] {
@@ -36,7 +36,7 @@
     --ok-bg: #1a2a1e; --bad-bg: #301d1b; --warn-bg: #2c2516;
     --head: #0f1c33; --head-2: #172a4a; --head-line: #23385d; --head-text: #e6eaf2; --head-muted: #98a4bb; --head-mark: #c9a85a;
     --side: #181817; --side-2: #222220; --side-line: #2e2d2a; --side-text: #dcd8cf; --side-muted: #96928a; --side-on: #262523;
-    --code-bg: #181817; --kw: #92b3e3; --str: #a2c698; --com: #8b877d; --num: #dfa47c; --pre: #d5b36e;
+    --code-bg: #181817; --kw: #92b3e3; --str: #a2c698; --com: #8b877d; --num: #dfa47c; --pre: #d5b36e; --img-dim: .86;
     color-scheme: dark;
   }
 /* Sizes are in rem, 1rem = 10px at 100%. The root size grows on wide screens (--auto-scale) and with the A− / A+
@@ -132,6 +132,14 @@ aside header { padding: 1.4rem 1.8rem 1.2rem; position: sticky; top: 0; backgrou
 .fold[aria-expanded="false"] .more { display: none; }
 .group:has(> h2 > .fold[aria-expanded="false"]) { padding-bottom: 0; }
 .group:has(> h2 > .fold[aria-expanded="false"]) > :not(h2) { display: none; }
+/* a subfolder of a group (theory/<group>/<sub>/): one level in, with a rule down its side */
+.sub { margin: .2rem 0 .6rem 1.9rem; border-left: 1px solid var(--side-line); }
+.sub h3 { margin: 0; font: 600 1.45rem/1.45 var(--sans); color: var(--side-text); }
+.sub .fold { padding: .6rem 1.4rem .6rem 1.2rem; }
+.sub .fold .car { color: var(--side-muted); }
+.sub .item { padding-left: 2.2rem; font-size: 1.45rem; }
+.tree .sub .secs { margin-left: 3.2rem; }
+.sub:has(> h3 > .fold[aria-expanded="false"]) > :not(h3) { display: none; }
 .filters .fold-all { margin-left: auto; }
 .sw { width: .8rem; height: .8rem; border-radius: 1px; flex: none; background: hsl(var(--h, 215) 28% 50%); }
 .item { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.8rem .7rem 1.5rem; cursor: pointer; font-size: 1.5rem; line-height: 1.45; border-left: 3px solid transparent; color: var(--side-text); }
@@ -251,7 +259,7 @@ table.data tr.go:focus-visible { outline: none; }
 
 /* ---------- markdown (answers, theory, quiz explanations); tables are ruled like a printed paper */
 .md :is(h2, h3, h4, h5, h6) { font-family: var(--serif); font-weight: 600; line-height: 1.35; margin: 2.2rem 0 .8rem; }
-.md h2 { font-size: 2.3rem; } .md h3 { font-size: 2rem; } .md h4 { font-size: 1.75rem; } .md h5 { font-size: 1.6rem; } .md h6 { font-size: 1.5rem; color: var(--muted); }
+.md h2 { font-size: 2.3rem; } .md h3 { font-size: 2rem; } .md h4 { font-size: 1.75rem; } .md h5 { font-size: 1.6rem; } .md h6 { font-size: 1.55rem; color: var(--accent); }
 .md p { margin: .7rem 0; } .md ul, .md ol { margin: .7rem 0; padding-left: 2.2rem; } .md li { margin: .3rem 0; }
 .md li::marker { color: var(--muted); }
 .md li.task { list-style: none; } .md li.task input { margin: 0 .8rem 0 -2.2rem; width: 1.4rem; height: 1.4rem; vertical-align: -.15rem; accent-color: var(--accent); }
@@ -259,6 +267,10 @@ table.data tr.go:focus-visible { outline: none; }
 .md pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.4rem; overflow-x: auto; line-height: 1.55; }
 .md :not(pre) > code { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 3px; padding: 0 .4rem; font-size: 1.25rem; }
 .md blockquote { margin: 1.2rem 0; padding: .6rem 1.4rem; border-left: 3px solid var(--line); background: var(--panel-2); }
+/* "> **Definition (name).** text": a definition, theorem or note set off like in a textbook */
+.md blockquote.env { margin: 1.6rem 0 2rem; padding: 1rem 1.8rem; border-left-color: var(--accent); background: var(--accent-soft); }
+.md blockquote.env > p:first-child > strong:first-child { color: var(--accent); }
+.md .yes { color: var(--ok); font-weight: 700; } .md .no { color: var(--bad); font-weight: 700; }
 .md table { border-collapse: collapse; margin: 1.2rem 0; font-size: 1.35rem; border-top: 1.5px solid var(--text); border-bottom: 1.5px solid var(--text); }
 .md th { font-weight: 600; text-align: left; padding: .6rem 1.2rem; border-bottom: 1px solid var(--text); }
 .md td { text-align: left; vertical-align: top; padding: .5rem 1.2rem; border-bottom: 1px solid var(--line-2); }
@@ -290,6 +302,13 @@ table.data tr.go:focus-visible { outline: none; }
 .syl-row .meta { color: var(--muted); font-size: 1.3rem; }
 .syl-row .rd { margin-left: auto; font-size: 1.25rem; color: var(--muted); }
 .syl-row .rd.yes { color: var(--ok); }
+/* a subfolder of the group: its topics one level in */
+.syl-sub { padding: 1.2rem 0 0; }
+.syl-sub h4 { margin: 0; font: 600 1.75rem/1.35 var(--serif); color: var(--accent); }
+.syl-sub > .syl-list { margin-left: 4.6rem; }
+.syl-sub .syl-row .no { min-width: 4.4rem; }
+.syl-sub > .syl-row .no { min-width: 3.4rem; }
+.syl-sub .syl-secs { margin-left: 5.6rem; }
 .syl-secs { margin: .4rem 0 0 4.6rem; font-size: 1.35rem; line-height: 1.75; }
 .syl-secs a { color: var(--muted); }
 .syl-secs a:hover { color: var(--accent); }
@@ -303,22 +322,32 @@ table.data tr.go:focus-visible { outline: none; }
 .topic-head .crumbs a { color: var(--muted); }
 .topic-head .crumbs a:hover { color: var(--accent); }
 .topic-head .crumbs .here { color: var(--text); }
-.topic-head .title-row { align-items: center; }
+.topic-head .title-row { align-items: center; flex-wrap: nowrap; }
+.topic-head .title-row > :not(h2) { flex: none; }
+.topic-head .title-row h2 { flex: 0 1 auto; font-size: 4rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
 .topic-head .row { margin-top: 0; }
 .theory .card > .bd { padding: 3rem 4.6rem 3.8rem; }
 .theory .md { font-family: var(--serif); font-size: 1.7rem; line-height: 1.65; }
 .theory .md :not(pre) > code { font-size: .78em; }
 .theory .md .katex { font-size: 1.1em; }
-.theory .md .tbl-wrap { margin: 1.2rem 0 1.6rem; font-family: var(--sans); }
-.theory .md h4 { font: 600 2.3rem/1.3 var(--serif); margin: 4.6rem 0 1.4rem; padding-top: 3rem; border-top: 1px solid var(--line); scroll-margin-top: 1.8rem; }
-.theory .md h4:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.theory .md h4 .num { margin-right: 1rem; color: var(--accent); }
-.theory .md h5 { font: 600 1.85rem/1.35 var(--serif); margin: 2.8rem 0 .8rem; scroll-margin-top: 1.8rem; }
-.theory .md h5 .num { margin-right: .8rem; color: var(--muted); }
-.theory .md h2 { font-size: 2.6rem; }
-.theory .md h6 { font-size: 1.7rem; }
+.theory .md .tbl-wrap { margin: 1.6rem 0 2.2rem; font-family: var(--sans); }
+.theory .md .tbl-wrap table { width: 100%; margin: 0; font-size: 1.4rem; }
+.theory .md .katex-display { margin: 1.6rem 0; }
+.theory .md img { margin: 2rem auto; }
+.theory .md p { margin: 1rem 0; }
+/* Headings take the accent; a part also has a rule under it */
+.theory .md :is(h4, h5, h6) { color: var(--accent); }
+.theory .md h4 { font: 700 2.7rem/1.3 var(--serif); margin: 5.6rem 0 1.8rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1.8rem; }
+.theory .md h4:first-child { margin-top: 0; }
+.theory .md h4 .num { margin-right: 1rem; }
+.theory .md h5 { font: 700 2.2rem/1.35 var(--serif); margin: 3.8rem 0 1.2rem; scroll-margin-top: 1.8rem; }
+.theory .md h5 .num { margin-right: .8rem; }
+.theory .md h2 { font-size: 2.9rem; }
+.theory .md h6 { font-size: 1.85rem; font-weight: 700; margin: 3rem 0 .8rem; scroll-margin-top: 1.8rem; }
+.theory .md h6 .num { margin-right: .8rem; }
+.theory .md h6.deep { font-size: 1.7rem; font-style: italic; margin-top: 2.2rem; }
 .theory .md :is(h4, h5) .num::after { content: "."; }
-.theory .md h4 + h5 { margin-top: 1rem; }
+.theory .md :is(h4 + h5, h5 + h6) { margin-top: 1rem; }
 .theory .md :is(ul, ol).lv-num { list-style-type: decimal; }
 .theory .md :is(ul, ol).lv-alpha, .theory .md .lv-num > li > :is(ul, ol) { list-style-type: lower-alpha; }
 .theory .md .lv-alpha > li > :is(ul, ol), .theory .md .lv-num > li > :is(ul, ol) > li > :is(ul, ol) { list-style-type: lower-roman; }
@@ -389,6 +418,8 @@ mark { background: color-mix(in srgb, var(--warn) 24%, transparent); color: inhe
 
 /* ---------- narrow screens: the top bar wraps, the sidebar sits above the page */
 @media (max-width: 760px) {
+  .topic-head .title-row { flex-wrap: wrap; }
+  .topic-head .title-row h2 { flex: none; max-width: 100%; font-size: 3.2rem; }
   .topbar { height: auto; flex-wrap: wrap; gap: .8rem 1.2rem; padding: 1rem 1.6rem 1rem 1rem; }
   .modes { order: 3; width: 100%; overflow-x: auto; }
   .modes button { padding: .9rem 1.2rem; }
@@ -433,5 +464,5 @@ mark { background: color-mix(in srgb, var(--warn) 24%, transparent); color: inhe
 }
 
 /* ---------- images in markdown: ![alt](images/x.png), path relative to the .md file (served under /media/) */
-.md img { display: block; max-width: 100%; height: auto; margin: 12px auto; border-radius: 10px; border: 1px solid var(--line); }
+.md img { display: block; max-width: 100%; height: auto; margin: 12px auto; border-radius: var(--radius); border: 1px solid var(--line); filter: brightness(var(--img-dim)); }
 .md p img + img { margin-top: 8px; }

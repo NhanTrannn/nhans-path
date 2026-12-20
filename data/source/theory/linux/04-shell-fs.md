@@ -4,12 +4,10 @@ tags: [linux, shell, filesystem, permissions]
 
 # Linux: commands, permissions and the filesystem
 
-## Theory
-
-### Directory tree (FHS)
+## Directory tree (FHS)
 `/bin`, `/usr/bin` user commands · `/sbin` admin commands · `/etc` configuration · `/home` user home directories · `/root` root's home · `/var` changing data (logs: `/var/log`) · `/tmp` temporary · `/dev` device files · `/proc` process/kernel information (virtual) · `/sys` devices and drivers (sysfs, virtual) · `/boot` kernel, initramfs · `/lib` libraries, kernel modules (`/lib/modules`) · `/opt` add-on software · `/mnt`, `/media` mount points.
 
-### Permissions
+## Permissions
 - `-rwxr-xr--`: the first character is the file type (`-` regular, `d` directory, `l` symlink, `c` char device, `b` block device, `p` FIFO, `s` socket), then 3 groups owner/group/others.
 - r = 4, w = 2, x = 1 → `chmod 754 f` = rwxr-xr--. `chmod u+x,g-w f`. `chown user:group f`.
 - On a directory: r = list names, w = create/delete files in it, x = enter it (cd) and access files inside.
@@ -17,19 +15,19 @@ tags: [linux, shell, filesystem, permissions]
 - Special bits: **setuid** (4xxx, runs with the owner's privileges, e.g. `passwd`), **setgid** (2xxx), **sticky** (1xxx, on `/tmp`: only the owner can delete their own files).
 - Everything is a file; permissions are checked against the process's UID/GID.
 
-### Inodes and links
+## Inodes and links
 - An **inode** stores metadata (permissions, owner, size, timestamps, pointers to data blocks) — **not** the name. File names live in directories (name → inode mappings).
 - **Hard link** (`ln a b`): another name for the same inode, increases the link count; deleting one name keeps the data. Not allowed for directories and cannot cross filesystems.
 - **Soft/symbolic link** (`ln -s a b`): a separate file containing a path; deleting the target → a broken (dangling) link. Can cross filesystems and point to directories.
 - `ls -li` shows inodes, `stat f` shows details, `df -i` shows remaining inodes.
 
-### File descriptors and redirection
+## File descriptors and redirection
 - 0 stdin, 1 stdout, 2 stderr. `>` overwrite, `>>` append, `<` read, `2>` stderr, `2>&1` stderr follows stdout, `&>` both.
 - Order matters: `cmd > f 2>&1` (both into f) differs from `cmd 2>&1 > f` (stderr goes to the terminal).
 - `|` connects the stdout of one command to the stdin of the next. `tee` writes to a file and prints.
 - `/dev/null` discards output. `$?` is the exit code of the last command (0 = success). `&&` runs the next command on success, `||` on failure.
 
-### Common commands
+## Common commands
 - Searching: `find / -name "*.c" -size +1M -mtime -7`, `grep -rn "pattern" dir` (`-i` case-insensitive, `-v` invert, `-c` count, `-l` file names only, `-E` extended regex), `which`, `locate`.
 - Text processing: `cat`, `head -n`, `tail -n`/`tail -f`, `wc -l`, `sort`, `uniq -c` (needs sort first), `cut -d: -f1`, `awk -F: '{print $1}'`, `sed 's/a/b/g'`, `tr`, `diff`, `less`.
 - Processes: `ps`, `top`, `kill`, `pkill`, `pgrep`, `jobs`, `fg`, `bg`, `nohup`, `&`.
@@ -38,7 +36,7 @@ tags: [linux, shell, filesystem, permissions]
 - Packages (Ubuntu): `apt install/update/upgrade`, `dpkg -l`.
 - Environment: `export VAR=x`, `echo $PATH`, `env`. Scripts start with a shebang `#!/bin/bash`; `$0` script name, `$1..` arguments, `$#` argument count, `$@` all arguments, `$$` PID.
 
-### Boot sequence (x86 Linux)
+## Boot sequence (x86 Linux)
 BIOS/UEFI → bootloader (GRUB) → loads kernel + initramfs → the kernel initializes and mounts the root filesystem → runs **init** (PID 1, usually systemd) → services/targets → login.
 On embedded systems: ROM bootloader → U-Boot → kernel + device tree → rootfs → init.
 
