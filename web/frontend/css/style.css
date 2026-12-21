@@ -134,7 +134,7 @@ aside header { padding: 1.4rem 1.8rem 1.2rem; position: sticky; top: 0; backgrou
 .group:has(> h2 > .fold[aria-expanded="false"]) > :not(h2) { display: none; }
 /* a subfolder of a group (theory/<group>/<sub>/): one level in, with a rule down its side */
 .sub { margin: .2rem 0 .6rem 1.9rem; border-left: 1px solid var(--side-line); }
-.sub h3 { margin: 0; font: 600 1.45rem/1.45 var(--sans); color: var(--side-text); }
+.sub h3 { margin: 0; font: 400 1.45rem/1.45 var(--sans); color: var(--side-text); }
 .sub .fold { padding: .6rem 1.4rem .6rem 1.2rem; }
 .sub .fold .car { color: var(--side-muted); }
 .sub .item { padding-left: 2.2rem; font-size: 1.45rem; }
