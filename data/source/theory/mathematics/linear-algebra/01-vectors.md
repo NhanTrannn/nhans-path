@@ -10,7 +10,7 @@ tags: [vector, geometric vector, closure]
 
 ![The two vector operations on arrows (a, b) and on polynomials (c)|90%](../images/vectors-operations.png)
 
-### Two operations
+## Two operations
 - **Additions:** $\boldsymbol{x} + \boldsymbol{y}$ combines two vectors into a new vector of the same kind.
 - **Scalar Multiplication:** $\lambda \boldsymbol{x}$ with $\lambda \in \mathbb{R}$ stretches, shrinks, or flips a vector, and the result is still a vector of the same kind.
 
@@ -32,7 +32,7 @@ Both results are again lists of 3 real numbers, so they stay in $\mathbb{R}^3$.
 
 The operations are the same idea as in $\mathbb{R}^3$, even though polynomials look nothing like arrows.
 
-### Some kind of vector
+## Some kind of vector
 | Object | Add two → same kind? | Scale → same kind? | Vector? |
 |---|---|---|---|
 | Geometric arrows | ✅ arrow + arrow = arrow | ✅ a scaled arrow is still an arrow | ✅ |
@@ -44,14 +44,14 @@ The arrow with "magnitude and direction" from school is just one special case. P
 
 **A 28×28 grayscale image** has 784 pixels. If we stack all pixel values into one list, the image becomes a vector in $\mathbb{R}^{784}$. Strictly speaking, valid pixels lie in $[0, 255]$, so adding two images or multiplying by $-1$ can produce an "image" that no screen can show. In ML we ignore this and treat images as points in $\mathbb{R}^{784}$.
 
-### Geometric vector
+## Geometric vector
 A **geometric vector** is a mathematical object that has both magnitude (length) and direction, typically drawn as an arrow (a directed line segment) from an initial point (tail) to a terminal point (head). Unlike a scalar, which only has size (like temperature or speed), a geometric vector tells you how far and which way.
 
 - **Endpoints:** An arrow from point A to point B is written $\overrightarrow{AB}$.
 - **Magnitude (norm):** the length of the segment, written $\Vert\mathbf{v}\Vert$.
 - **Direction:** The orientation form tail to head, often measured as an angle from a reference axis.
 - **Equivalence:** two arrows represent the same geometric vector if they have equal length and the same direction, even if they sit in different spots on the plane.
-#### Closed and non-closed sets
+### Closed and non-closed sets
 **Closure** is a property of a **set**, not of a single vector: a set is closed if adding or scaling its elements never produces something outside the set. Closure is required for a vector space, but it is not enough: a vector space must also satisfy a few more rules (see Section 2.4).
 
 **Not closed case:**
@@ -63,14 +63,14 @@ A **geometric vector** is a mathematical object that has both magnitude (length)
 - Addition: $(a, -a) + (b, -b) = (a + b, -(a + b))$, which still satisfies $x + y = 0$.
 - Scaling: $\lambda (a, -a) = (\lambda a, -\lambda a)$, which also satisfies $x + y = 0$.
 
-#### Tip quick test: the zero vector
+### Tip quick test: the zero vector
 > **Rule.** Every vector space must contain the **zero vector** $\boldsymbol{0}$, because multiplying any vector by the scalar $0$ gives $\boldsymbol{0}$. If a non-empty set does not contain $\boldsymbol{0}$, it cannot be closed.W
 
 For example, the line $x + y = 1$ does not pass through $(0, 0)$, so it fails immediately.
 
 **Warning:** this test can only **reject** a set, not accept it. The two coordinate axes together contain $(0, 0)$, but $(1, 0) + (0, 1) = (1, 1)$ lies on neither axis, so that set is still not closed.
 
-### Why it matters for ML
+## Why it matters for ML
 In ML, data such as images, audio, and text embeddings is stored as vectors in $\mathbb{R}^n$. Models are built from the two operations above: weighted sums, interpolation between points, and gradient steps are all additions and scalings of vectors.
 
 ![Data becomes vectors (top); models only add and scale them (bottom)|100%](../images/ml-vector.png)
